@@ -31,8 +31,8 @@ use crate::preview_window::{
 use crate::settings_window;
 use crate::shell_fs;
 use crate::table::{
-    FileIconKind, FileTableDelegate, column_icon_for, icon_color, icon_for, vcs_icon_badge,
-    vcs_status_color,
+    FileIconKind, FileTableDelegate, entry_icon_kind, icon_color, icon_kind_for_path,
+    vcs_icon_badge, vcs_status_color,
 };
 use crate::update_center;
 use crate::windows_capability_ui;
@@ -84,6 +84,9 @@ const INSPECTOR_WIDTH: f32 = crate::gpui_theme::INSPECTOR_WIDTH;
 const RIGHT_PANE_OVERLAY_BREAKPOINT: f32 = 980.;
 const PREVIEW_LOAD_DEBOUNCE: Duration = Duration::from_millis(45);
 const PREVIEW_TEXT_CHAR_LIMIT: usize = 6_000;
+const FOLDER_PREVIEW_HEADER_HEIGHT: f32 = 34.;
+const FOLDER_PREVIEW_ROW_HEIGHT: f32 = 30.;
+const FOLDER_PREVIEW_MAX_ROWS: usize = 10;
 const PREVIEW_IMAGE_CACHE_CAPACITY: usize = 12;
 const COLUMN_PREVIEW_IMAGE_MAX_WIDTH: u32 = 640;
 const COLUMN_PREVIEW_IMAGE_MAX_HEIGHT: u32 = 960;
@@ -242,12 +245,27 @@ struct QuickLink {
     storage: Option<StorageSummary>,
 }
 
+#[derive(Clone, Copy)]
+enum SidebarIcon {
+    Named(IconName),
+    Entry(FileIconKind),
+}
+
+impl SidebarIcon {
+    fn into_icon(self) -> Icon {
+        match self {
+            Self::Named(name) => Icon::new(name),
+            Self::Entry(kind) => Icon::new(kind),
+        }
+    }
+}
+
 #[derive(Clone)]
 struct SidebarItem {
     id: SharedString,
     label: SharedString,
     path: PathBuf,
-    icon: IconName,
+    icon: SidebarIcon,
     detail: Option<SharedString>,
     storage: Option<StorageSummary>,
     active: bool,
@@ -1170,6 +1188,7 @@ struct ColumnPreviewState {
     loading: bool,
     scroll: UniformListScrollHandle,
     markdown_scroll: ScrollHandle,
+    folder_entries: Option<Arc<Vec<FileEntry>>>,
 }
 
 /// Git section of the column preview. Loaded after the content preview so
@@ -1919,7 +1938,7 @@ impl KiteApp {
         self.show_preview = !self.show_preview;
         if self.show_preview {
             self.right_pane_mode = RightPaneMode::Preview;
-            if let Some(entry) = self.selected_last_column_file() {
+            if let Some(entry) = self.selected_entry(cx) {
                 self.start_column_preview(entry, cx);
             }
         } else {
@@ -2285,7 +2304,7 @@ impl KiteApp {
         self.clear_hidden_column_selection();
         if self.show_preview {
             self.clear_column_preview();
-            if let Some(entry) = self.selected_last_column_file() {
+            if let Some(entry) = self.selected_entry(cx) {
                 self.start_column_preview(entry, cx);
             }
         }
@@ -3898,21 +3917,25 @@ impl KiteApp {
                 }
             }
             TableEvent::RightClickedRow(index) => {
-                let index = *index;
+                // `set_selected_row` emits `RightClickedRow(None)` to clear the
+                // table's right-click highlight. Treating that as a background
+                // right-click and clearing the selection immediately breaks every
+                // single-click selection (and its inspector preview) in list view.
+                let Some(index) = *index else {
+                    cx.notify();
+                    return;
+                };
                 let table = self.table.clone();
                 let app = cx.entity();
                 window.defer(cx, move |_, cx| {
-                    table.update(cx, |state, cx| match index {
-                        Some(index) => state.set_selected_row(index, cx),
-                        None => state.clear_selection(cx),
-                    });
+                    table.update(cx, |state, cx| state.set_selected_row(index, cx));
                     app.update(cx, |_, cx| cx.notify());
                 });
             }
             TableEvent::SelectRow(_) => {
                 if self.show_preview
                     && self.right_pane_mode == RightPaneMode::Preview
-                    && let Some(entry) = self.selected_entry(cx).filter(|entry| !entry.is_dir())
+                    && let Some(entry) = self.selected_entry(cx)
                 {
                     self.start_column_preview(entry, cx);
                 }
@@ -5280,6 +5303,8 @@ impl KiteApp {
                 self.clear_column_preview();
             }
             self.column_scroll_pending = true;
+        } else if self.show_preview && self.right_pane_mode == RightPaneMode::Preview {
+            self.start_column_preview(entry, cx);
         } else {
             self.clear_column_preview();
         }
@@ -5343,9 +5368,10 @@ impl KiteApp {
         self.preview_generation = self.preview_generation.wrapping_add(1);
         let generation = self.preview_generation;
         let path = entry.path.clone();
+        let is_dir = entry.is_dir();
         let extension_hint = entry.extension.clone();
-        let load_text = !is_image_preview_entry(&entry) && is_text_preview_entry(&entry);
-        let image_preview = is_raster_image_preview_entry(&entry);
+        let load_text = !is_dir && !is_image_preview_entry(&entry) && is_text_preview_entry(&entry);
+        let image_preview = !is_dir && is_raster_image_preview_entry(&entry);
         let cache_key = image_preview.then(|| PreviewImageCacheKey::for_entry(&entry));
         let cached_image = cache_key
             .as_ref()
@@ -5366,11 +5392,38 @@ impl KiteApp {
             markdown_view,
             image: cached_image,
             error: None,
-            loading: load_text || load_image,
+            loading: is_dir || load_text || load_image,
             scroll: UniformListScrollHandle::new(),
             markdown_scroll: ScrollHandle::new(),
+            folder_entries: None,
         });
         self.start_column_git_preview(&entry, cx);
+        if is_dir {
+            self._preview_task = cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(PREVIEW_LOAD_DEBOUNCE).await;
+                let result = cx
+                    .background_spawn(async move {
+                        windows_capability_ui::load_directory_view(&path, SortSpec::default())
+                            .map(|snapshot| snapshot.entries.clone())
+                            .map_err(|error| error.to_string())
+                    })
+                    .await;
+                let _ = this.update(cx, |this, cx| {
+                    if this.preview_generation != generation {
+                        return;
+                    }
+                    if let Some(preview) = this.column_preview.as_mut() {
+                        preview.loading = false;
+                        match result {
+                            Ok(entries) => preview.folder_entries = Some(entries),
+                            Err(error) => preview.error = Some(error.into()),
+                        }
+                    }
+                    cx.notify();
+                });
+            });
+            return;
+        }
         if !load_text && !load_image {
             return;
         }
@@ -7794,7 +7847,7 @@ impl KiteApp {
             .text_color(fg)
             .when(active, |this| this.bg(active_bg))
             .when(!active, |this| this.hover(move |style| style.bg(hover_bg)))
-            .child(Icon::new(icon).size(px(16.)).text_color(icon_color))
+            .child(icon.into_icon().size(px(16.)).text_color(icon_color))
             .child(main_content)
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 if is_directory {
@@ -7817,16 +7870,13 @@ impl KiteApp {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let path = PathBuf::from(&favorite.path);
+        let icon_kind = icon_kind_for_path(&path, favorite.is_directory);
         self.sidebar_item(
             SidebarItem {
                 id: SharedString::from(format!("favorite-{}", favorite.path)),
                 label: favorite.name.into(),
                 path,
-                icon: if favorite.is_directory {
-                    IconName::Folder
-                } else {
-                    IconName::File
-                },
+                icon: SidebarIcon::Entry(icon_kind),
                 detail: None,
                 storage: None,
                 active,
@@ -7926,7 +7976,7 @@ impl KiteApp {
                     id: SharedString::from(format!("quick-{}", link.path.display())),
                     label: link.label,
                     path: link.path,
-                    icon: link.icon,
+                    icon: SidebarIcon::Named(link.icon),
                     detail: link.detail,
                     storage: link.storage,
                     active,
@@ -7968,7 +8018,7 @@ impl KiteApp {
                     id: SharedString::from(format!("drive-{}", drive.path.display())),
                     label: drive.label,
                     path: drive.path,
-                    icon: drive.icon,
+                    icon: SidebarIcon::Named(drive.icon),
                     detail: drive.detail,
                     storage: drive.storage,
                     active,
@@ -7986,7 +8036,7 @@ impl KiteApp {
                     id: SharedString::from(format!("device-{}", device.path.display())),
                     label: device.label,
                     path: device.path,
-                    icon: device.icon,
+                    icon: SidebarIcon::Named(device.icon),
                     detail: device.detail,
                     storage: device.storage,
                     active,
@@ -8302,16 +8352,6 @@ impl KiteApp {
             .into_any_element()
     }
 
-    fn selected_last_column_file(&self) -> Option<FileEntry> {
-        let pane = self.column_panes.last()?;
-        let selected = pane.selected_path.as_ref()?;
-        pane.entries
-            .iter()
-            .find(|entry| same_path(&entry.path, selected))
-            .filter(|entry| !entry.is_dir())
-            .cloned()
-    }
-
     pub(crate) fn show_preview_panel(&mut self, cx: &mut Context<Self>) {
         self.set_right_pane_mode(RightPaneMode::Preview, cx);
     }
@@ -8323,7 +8363,7 @@ impl KiteApp {
         self.right_pane_mode = mode;
         match mode {
             RightPaneMode::Preview => {
-                if let Some(entry) = self.selected_entry(cx).filter(|entry| !entry.is_dir()) {
+                if let Some(entry) = self.selected_entry(cx) {
                     self.start_column_preview(entry, cx);
                 } else {
                     self.clear_column_preview();
@@ -8618,13 +8658,231 @@ impl KiteApp {
         match self.right_pane_mode {
             RightPaneMode::Agent => self.render_agent_pane(cx),
             RightPaneMode::Preview => {
-                if let Some(entry) = self.selected_entry(cx).filter(|entry| !entry.is_dir()) {
+                if let Some(entry) = self.selected_entry(cx) {
                     self.render_column_preview(&entry, cx)
                 } else {
                     self.render_empty_preview(cx)
                 }
             }
         }
+    }
+
+    fn render_folder_preview(
+        &self,
+        entry: &FileEntry,
+        preview: Option<&ColumnPreviewState>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let foreground = cx.theme().foreground;
+        let muted = cx.theme().muted_foreground;
+        let danger = cx.theme().danger;
+        let border = crate::gpui_theme::hairline(cx);
+        let hover = crate::gpui_theme::hover_surface(cx);
+        let folder_tint = crate::gpui_theme::folder_icon_color(cx);
+        let loading = preview.is_none_or(|preview| preview.loading);
+        let error = preview.and_then(|preview| preview.error.clone());
+        let entries = preview.and_then(|preview| preview.folder_entries.clone());
+        let scroll = preview
+            .map(|preview| preview.scroll.clone())
+            .unwrap_or_default();
+
+        let mut header = h_flex()
+            .h(px(FOLDER_PREVIEW_HEADER_HEIGHT))
+            .w_full()
+            .flex_shrink_0()
+            .px(px(9.))
+            .gap(px(6.))
+            .items_center()
+            .border_b_1()
+            .border_color(border)
+            .child(
+                Icon::new(FileIconKind::Folder)
+                    .size(px(14.))
+                    .text_color(folder_tint),
+            )
+            .child(
+                div()
+                    .text_size(px(11.5))
+                    .font_semibold()
+                    .text_color(foreground)
+                    .child("文件夹内容"),
+            )
+            .child(div().flex_1());
+        if let Some(count) = entries.as_ref().map(|entries| entries.len()) {
+            header = header.child(
+                div()
+                    .h(px(18.))
+                    .px(px(6.))
+                    .flex()
+                    .items_center()
+                    .rounded_full()
+                    .bg(crate::gpui_theme::control_surface(cx))
+                    .text_size(px(10.))
+                    .font_semibold()
+                    .text_color(muted)
+                    .child(format!("{count} 项")),
+            );
+        }
+
+        let (body, rows_height) = if let Some(error) = error {
+            (
+                v_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(6.))
+                    .px(px(16.))
+                    .child(
+                        Icon::new(IconName::TriangleAlert)
+                            .size(px(22.))
+                            .text_color(danger),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(10.5))
+                            .text_color(danger)
+                            .text_center()
+                            .child(error),
+                    )
+                    .into_any_element(),
+                FOLDER_PREVIEW_ROW_HEIGHT * 3.,
+            )
+        } else if loading {
+            (
+                v_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(6.))
+                    .child(
+                        Icon::new(FileIconKind::Folder)
+                            .size(px(26.))
+                            .text_color(muted.opacity(0.6)),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(10.5))
+                            .text_color(muted)
+                            .child("正在读取文件夹…"),
+                    )
+                    .into_any_element(),
+                FOLDER_PREVIEW_ROW_HEIGHT * 3.,
+            )
+        } else if let Some(entries) = entries {
+            if entries.is_empty() {
+                (
+                    v_flex()
+                        .flex_1()
+                        .min_h_0()
+                        .w_full()
+                        .items_center()
+                        .justify_center()
+                        .gap(px(6.))
+                        .child(
+                            Icon::new(FileIconKind::Folder)
+                                .size(px(26.))
+                                .text_color(muted.opacity(0.6)),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(10.5))
+                                .text_color(muted)
+                                .child("此文件夹为空"),
+                        )
+                        .into_any_element(),
+                    FOLDER_PREVIEW_ROW_HEIGHT * 2.,
+                )
+            } else {
+                let row_count = entries.len();
+                let visible_rows = row_count.min(FOLDER_PREVIEW_MAX_ROWS);
+                let list_id =
+                    SharedString::from(format!("folder-preview-list-{}", entry.path.display()));
+                let rows = uniform_list(
+                    list_id,
+                    row_count,
+                    cx.processor(move |_this, range: Range<usize>, _window, cx| {
+                        range
+                            .map(|row_ix| {
+                                let child = entries[row_ix].clone();
+                                let icon_kind = entry_icon_kind(&child);
+                                let icon_tint = icon_color(&child, cx);
+                                let child_for_open = child.clone();
+                                let trailing = if child.is_dir() {
+                                    "文件夹".to_string()
+                                } else {
+                                    child.size_label()
+                                };
+                                h_flex()
+                                    .id(("folder-preview-row", row_ix))
+                                    .h(px(FOLDER_PREVIEW_ROW_HEIGHT))
+                                    .w_full()
+                                    .min_w_0()
+                                    .px(px(8.))
+                                    .gap(px(8.))
+                                    .items_center()
+                                    .hover(move |style| style.bg(hover))
+                                    .on_click(cx.listener(
+                                        move |this, event: &ClickEvent, window, cx| {
+                                            if event.click_count() == 2 {
+                                                this.open_entry(child_for_open.clone(), window, cx);
+                                            }
+                                        },
+                                    ))
+                                    .child(Icon::new(icon_kind).size(px(17.)).text_color(icon_tint))
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .overflow_hidden()
+                                            .whitespace_nowrap()
+                                            .text_ellipsis_middle()
+                                            .text_size(px(11.5))
+                                            .text_color(foreground)
+                                            .child(child.name),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex_shrink_0()
+                                            .text_size(px(9.5))
+                                            .text_color(muted)
+                                            .child(trailing),
+                                    )
+                                    .into_any_element()
+                            })
+                            .collect::<Vec<_>>()
+                    }),
+                )
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .track_scroll(&scroll)
+                .into_any_element();
+                (rows, FOLDER_PREVIEW_ROW_HEIGHT * visible_rows as f32)
+            }
+        } else {
+            (
+                div().flex_1().into_any_element(),
+                FOLDER_PREVIEW_ROW_HEIGHT * 3.,
+            )
+        };
+
+        v_flex()
+            .id("column-preview-folder")
+            .w_full()
+            .h(px(FOLDER_PREVIEW_HEADER_HEIGHT + rows_height))
+            .flex_shrink_0()
+            .rounded_md()
+            .overflow_hidden()
+            .bg(cx.theme().muted.opacity(0.25))
+            .border_1()
+            .border_color(border)
+            .child(header)
+            .child(body)
+            .into_any_element()
     }
 
     fn render_column_preview(&mut self, entry: &FileEntry, cx: &mut Context<Self>) -> AnyElement {
@@ -8659,8 +8917,11 @@ impl KiteApp {
         .with_agent_available(self.agent_available())
         .with_surface(kite_core::context_menu_model::ContextSurface::Preview);
         let preview_menu_context = self.focus_handle.clone();
-        let editor_preview = is_editor_preview_entry(entry);
-        let open_label = if editor_preview && text_editor::is_markdown_path(&entry.path) {
+        let is_directory = entry.is_dir();
+        let editor_preview = !is_directory && is_editor_preview_entry(entry);
+        let open_label = if is_directory {
+            "打开文件夹"
+        } else if editor_preview && text_editor::is_markdown_path(&entry.path) {
             "在窗口中编辑和预览 Markdown"
         } else if editor_preview {
             "在文本编辑器中打开"
@@ -8672,7 +8933,9 @@ impl KiteApp {
             .as_ref()
             .filter(|preview| same_path(&preview.path, &entry.path))
             .cloned();
-        let preview_area = if is_image_preview_entry(entry) {
+        let preview_area = if entry.is_dir() {
+            self.render_folder_preview(entry, preview.as_ref(), cx)
+        } else if is_image_preview_entry(entry) {
             let raw_image = preview.as_ref().and_then(|preview| preview.image.clone());
             let image_error = preview.as_ref().and_then(|preview| preview.error.clone());
             let image_loading = preview.as_ref().is_some_and(|preview| preview.loading);
@@ -8693,7 +8956,11 @@ impl KiteApp {
                     .justify_center()
                     .gap_2()
                     .px_3()
-                    .child(Icon::new(icon_for(entry)).size(px(48.)).text_color(muted))
+                    .child(
+                        Icon::new(entry_icon_kind(entry))
+                            .size(px(48.))
+                            .text_color(muted),
+                    )
                     .child(div().text_xs().text_color(cx.theme().danger).child(error))
                     .into_any_element()
             } else if image_loading {
@@ -8702,7 +8969,11 @@ impl KiteApp {
                     .items_center()
                     .justify_center()
                     .gap_2()
-                    .child(Icon::new(icon_for(entry)).size(px(48.)).text_color(muted))
+                    .child(
+                        Icon::new(entry_icon_kind(entry))
+                            .size(px(48.))
+                            .text_color(muted),
+                    )
                     .child(div().text_xs().text_color(muted).child("正在生成预览…"))
                     .into_any_element()
             } else if shell_fs::is_shell_namespace_path(&entry.path) {
@@ -8711,7 +8982,11 @@ impl KiteApp {
                     .items_center()
                     .justify_center()
                     .gap_2()
-                    .child(Icon::new(icon_for(entry)).size(px(48.)).text_color(muted))
+                    .child(
+                        Icon::new(entry_icon_kind(entry))
+                            .size(px(48.))
+                            .text_color(muted),
+                    )
                     .child(
                         div()
                             .text_xs()
@@ -8736,7 +9011,7 @@ impl KiteApp {
                             .justify_center()
                             .gap_2()
                             .child(
-                                Icon::new(icon_for(&fallback_entry))
+                                Icon::new(entry_icon_kind(&fallback_entry))
                                     .size(px(48.))
                                     .text_color(muted),
                             )
@@ -8767,7 +9042,7 @@ impl KiteApp {
                 .rounded_md()
                 .bg(cx.theme().muted.opacity(0.25))
                 .child(
-                    Icon::new(IconName::FileVideoCamera)
+                    Icon::new(entry_icon_kind(entry))
                         .size(px(64.))
                         .text_color(cx.theme().primary),
                 )
@@ -8979,7 +9254,7 @@ impl KiteApp {
                 .rounded_md()
                 .bg(cx.theme().muted.opacity(0.25))
                 .child(
-                    Icon::new(icon_for(entry))
+                    Icon::new(entry_icon_kind(entry))
                         .size(px(56.))
                         .text_color(icon_color(entry, cx)),
                 )
@@ -8987,11 +9262,23 @@ impl KiteApp {
                 .into_any_element()
         };
 
+        let folder_count = preview
+            .as_ref()
+            .and_then(|preview| preview.folder_entries.as_ref())
+            .map(|entries| entries.len());
         let mut properties = v_flex().w_full().gap_2();
         properties = properties
             .child(preview_property("名称", entry.name.clone(), cx))
-            .child(preview_property("类型", entry.type_label(), cx))
-            .child(preview_property("大小", entry.size_label(), cx))
+            .child(preview_property("类型", entry.type_label(), cx));
+        if entry.is_dir() {
+            let count_label = folder_count
+                .map(|count| format!("{count} 项"))
+                .unwrap_or_else(|| "正在读取…".to_string());
+            properties = properties.child(preview_property("内容", count_label, cx));
+        } else {
+            properties = properties.child(preview_property("大小", entry.size_label(), cx));
+        }
+        properties = properties
             .child(preview_property("修改日期", entry.modified_label(), cx))
             .child(preview_property("位置", location_text.clone(), cx));
         let mut vcs = Vec::new();
@@ -9059,7 +9346,9 @@ impl KiteApp {
                                     .separator()
                                     .item(
                                         PopupMenuItem::new(open_label)
-                                            .icon(if editor_preview {
+                                            .icon(if is_directory {
+                                                IconName::FolderOpen
+                                            } else if editor_preview {
                                                 IconName::FilePen
                                             } else {
                                                 IconName::Maximize2
@@ -9067,9 +9356,13 @@ impl KiteApp {
                                             .on_click(move |_, window, cx| {
                                                 let entry = preview_window_entry.clone();
                                                 preview_window_app.update(cx, |this, cx| {
-                                                    this.open_independent_preview_window(
-                                                        entry, window, cx,
-                                                    );
+                                                    if entry.is_dir() {
+                                                        this.open_entry(entry, window, cx);
+                                                    } else {
+                                                        this.open_independent_preview_window(
+                                                            entry, window, cx,
+                                                        );
+                                                    }
                                                 });
                                             }),
                                     )
@@ -9507,11 +9800,7 @@ impl KiteApp {
             .track_scroll(&vertical_scroll)
             .into_any_element()
         };
-        let folder_icon = if active {
-            Icon::new(FileIconKind::Folder)
-        } else {
-            Icon::new(IconName::Folder)
-        };
+        let folder_icon = Icon::new(FileIconKind::Folder);
         let mut header = h_flex()
             .relative()
             .h(px(COLUMN_HEADER_HEIGHT))
@@ -10126,7 +10415,7 @@ impl KiteApp {
                         .items_center()
                         .justify_center()
                         .child(
-                            Icon::new(column_icon_for(&entry))
+                            Icon::new(entry_icon_kind(&entry))
                                 .size(px(20.))
                                 .text_color(icon_tint),
                         )
@@ -12663,10 +12952,12 @@ fn preview_info_text_with_location(entry: &FileEntry, location: &str) -> String 
     let mut lines = vec![
         format!("名称：{}", entry.name),
         format!("类型：{}", entry.type_label()),
-        format!("大小：{}", entry.size_label()),
-        format!("修改日期：{}", entry.modified_label()),
-        format!("位置：{location}"),
     ];
+    if !entry.is_dir() {
+        lines.push(format!("大小：{}", entry.size_label()));
+    }
+    lines.push(format!("修改日期：{}", entry.modified_label()));
+    lines.push(format!("位置：{location}"));
     if let Some(status) = entry.git_status {
         lines.push(format!("Git：{} ({})", status.label(), status.code()));
     }
@@ -14749,6 +15040,26 @@ otes.{extension}"
         assert!(text.contains("名称：notes.txt"));
         assert!(text.contains("位置：C:\\demo\\notes.txt"));
         assert!(text.contains("Git：已修改 (M)"));
+    }
+
+    #[test]
+    fn preview_copy_text_omits_size_for_directories() {
+        let entry = FileEntry {
+            path: PathBuf::from(r"C:\\demo\\Projects"),
+            name: "Projects".to_string(),
+            kind: EntryKind::Directory,
+            size: 0,
+            modified: None,
+            extension: String::new(),
+            git_status: None,
+            svn_status: None,
+        };
+
+        let text = preview_info_text_with_location(&entry, &path_text(&entry.path));
+
+        assert!(text.contains("名称：Projects"));
+        assert!(text.contains("类型：文件夹"));
+        assert!(!text.contains("大小："));
     }
 
     #[test]

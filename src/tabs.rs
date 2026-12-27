@@ -17,6 +17,7 @@ use crate::documents_workspace::{
 use crate::file_operation_window;
 use crate::git_workspace::GitWorkspace;
 use crate::mindmap_window::{is_xmind_path, open_mindmap_window};
+use crate::table::{FileIconKind, icon_color_for_kind};
 use crate::windows_capability_ui::{
     self as session, FileEntry, GitClientWindowState as GitClientWindowSessionDto,
     SessionState as SessionStateDto, SessionTab as SessionTabDto, WORKBENCH_TAB_DOCUMENTS,
@@ -93,8 +94,8 @@ struct StagingShelfItem {
     path: PathBuf,
     name: String,
     parent: PathBuf,
-    is_dir: bool,
     kind_label: String,
+    icon_kind: FileIconKind,
 }
 
 impl StagingShelfItem {
@@ -121,8 +122,8 @@ impl StagingShelfItem {
             path: entry.path.clone(),
             name: entry.name.clone(),
             parent,
-            is_dir,
             kind_label,
+            icon_kind: FileIconKind::for_entry(entry),
         }
     }
 }
@@ -1401,13 +1402,9 @@ impl KiteWindow {
                         .rounded(px(8.))
                         .hover(move |style| style.bg(hover))
                         .child(
-                            Icon::new(if item.is_dir {
-                                IconName::Folder
-                            } else {
-                                IconName::File
-                            })
-                            .size(px(15.))
-                            .text_color(muted),
+                            Icon::new(item.icon_kind)
+                                .size(px(15.))
+                                .text_color(icon_color_for_kind(item.icon_kind, cx)),
                         )
                         .child(
                             v_flex()
@@ -2364,7 +2361,7 @@ impl KiteWindow {
                         this.activate_files_tab(index, window, cx);
                     }))
                     .child(
-                        Icon::new(IconName::Folder)
+                        Icon::new(FileIconKind::Folder)
                             .size(px(13.))
                             .text_color(if active { primary } else { muted }),
                     )
@@ -3154,6 +3151,7 @@ mod tests {
         palette_mapping_score, previous_tab_index, remove_staging_paths, repository_key,
         resolve_palette_path, should_refresh_git_scope,
     };
+    use crate::table::FileIconKind;
     use std::path::{Path, PathBuf};
 
     #[test]
@@ -3255,8 +3253,12 @@ mod tests {
             path,
             name: name.to_string(),
             parent,
-            is_dir,
             kind_label: if is_dir { "文件夹" } else { "TXT" }.to_string(),
+            icon_kind: if is_dir {
+                FileIconKind::Folder
+            } else {
+                FileIconKind::Text
+            },
         }
     }
 

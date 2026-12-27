@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::Arc;
 
 use gpui_kit::component::menu::PopupMenu;
@@ -8,10 +9,11 @@ use gpui_kit::*;
 use crate::context_menu::{ContextMenuCapabilities, ContextMenuTarget, render_context_menu};
 use crate::windows_capability_ui as ui_preferences;
 use crate::windows_capability_ui::{
-    FileEntry, FileVcsStatus as VcsStatus, SortKey, SortSpec, sort_entries_if_needed,
+    FileEntry, FileVcsStatus as VcsStatus, SortKey, SortSpec, sort_entries_if_needed, worse_status,
 };
 use crate::windows_capability_ui::{VcsStatusSnapshot, apply_vcs_statuses};
 use gpui_kit::assets::IconName;
+use gpui_kit::prelude::FluentBuilder as _;
 
 pub struct FileTableDelegate {
     entries: Arc<Vec<FileEntry>>,
@@ -179,7 +181,7 @@ impl FileTableDelegate {
 
 impl TableDelegate for FileTableDelegate {
     fn columns_count(&self, _: &App) -> usize {
-        5
+        4
     }
 
     fn rows_count(&self, _: &App) -> usize {
@@ -200,29 +202,24 @@ impl TableDelegate for FileTableDelegate {
         };
         match col_ix {
             0 => Column::new("name", "名称")
-                .width(px(420.))
-                .min_width(px(220.))
+                .width(px(320.))
+                .min_width(px(200.))
                 .fixed_left()
                 .sortable()
                 .sort(initial_sort(SortKey::Name)),
-            1 => Column::new("vcs", "版本控制")
-                .width(px(130.))
-                .min_width(px(100.))
-                .sortable()
-                .sort(initial_sort(SortKey::Vcs)),
-            2 => Column::new("modified", "修改日期")
-                .width(px(165.))
-                .min_width(px(130.))
+            1 => Column::new("modified", "修改日期")
+                .width(px(140.))
+                .min_width(px(120.))
                 .sortable()
                 .sort(initial_sort(SortKey::Modified)),
-            3 => Column::new("kind", "类型")
-                .width(px(145.))
-                .min_width(px(110.))
+            2 => Column::new("kind", "类型")
+                .width(px(120.))
+                .min_width(px(100.))
                 .sortable()
                 .sort(initial_sort(SortKey::Kind)),
-            4 => Column::new("size", "大小")
-                .width(px(100.))
-                .min_width(px(80.))
+            3 => Column::new("size", "大小")
+                .width(px(90.))
+                .min_width(px(76.))
                 .text_right()
                 .sortable()
                 .sort(initial_sort(SortKey::Size)),
@@ -239,10 +236,9 @@ impl TableDelegate for FileTableDelegate {
     ) {
         let key = match col_ix {
             0 => SortKey::Name,
-            1 => SortKey::Vcs,
-            2 => SortKey::Modified,
-            3 => SortKey::Kind,
-            4 => SortKey::Size,
+            1 => SortKey::Modified,
+            2 => SortKey::Kind,
+            3 => SortKey::Size,
             _ => return,
         };
         match sort {
@@ -310,48 +306,60 @@ impl TableDelegate for FileTableDelegate {
             .overflow_hidden();
 
         match col_ix {
-            0 => base.child(
-                h_flex()
-                    .min_w_0()
-                    .gap_2()
-                    .child(
-                        Icon::new(icon_for(entry))
-                            .size_4()
-                            .text_color(icon_color(entry, cx)),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_sm()
-                            .child(entry.name.clone()),
-                    ),
-            ),
-            1 => {
-                let mut badges = h_flex().h_full().gap_1().items_center();
-                if let Some(status) = entry.git_status {
-                    badges = badges.child(vcs_badge(IconName::GitBranch, status));
-                }
-                if let Some(status) = entry.svn_status {
-                    badges = badges.child(vcs_badge(IconName::Boxes, status));
-                }
-                base.child(badges)
+            0 => {
+                let icon_status = worse_status(entry.git_status, entry.svn_status);
+                let icon_status_is_svn = match (entry.git_status, entry.svn_status) {
+                    (Some(git), Some(svn)) => svn.rank() > git.rank(),
+                    (None, Some(_)) => true,
+                    _ => false,
+                };
+                base.child(
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_2()
+                        .items_center()
+                        .child(
+                            h_flex()
+                                .relative()
+                                .size(px(22.))
+                                .flex_shrink_0()
+                                .items_center()
+                                .justify_center()
+                                .child(
+                                    Icon::new(FileIconKind::for_entry(entry))
+                                        .size(px(20.))
+                                        .text_color(icon_color(entry, cx)),
+                                )
+                                .when_some(icon_status, |this, status| {
+                                    this.child(vcs_icon_badge(status, icon_status_is_svn, cx))
+                                }),
+                        )
+                        .child(
+                            div()
+                                .min_w_0()
+                                .flex_1()
+                                .truncate()
+                                .text_sm()
+                                .child(entry.name.clone()),
+                        ),
+                )
             }
-            2 => base.child(
+            1 => base.child(
                 div()
                     .truncate()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
                     .child(entry.modified_label()),
             ),
-            3 => base.child(
+            2 => base.child(
                 div()
                     .truncate()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
                     .child(entry.type_label()),
             ),
-            4 => base.child(
+            3 => base.child(
                 div()
                     .w_full()
                     .truncate()
@@ -370,10 +378,9 @@ impl TableDelegate for FileTableDelegate {
         };
         match col_ix {
             0 => entry.name.clone(),
-            1 => vcs_cell_text(entry),
-            2 => entry.modified_label(),
-            3 => entry.type_label(),
-            4 => entry.size_label(),
+            1 => entry.modified_label(),
+            2 => entry.type_label(),
+            3 => entry.size_label(),
             _ => String::new(),
         }
     }
@@ -389,13 +396,13 @@ impl TableDelegate for FileTableDelegate {
     ) -> impl IntoElement {
         let (icon, title, detail) = if let Some(query) = &self.active_query {
             (
-                IconName::Search,
+                Icon::new(IconName::Search),
                 format!("没有匹配“{query}”的项目"),
                 "尝试更短的关键词，或按 Esc 返回目录。",
             )
         } else {
             (
-                IconName::Folder,
+                Icon::new(FileIconKind::Folder),
                 "此文件夹为空".to_string(),
                 "右键可新建文件或文件夹。",
             )
@@ -408,8 +415,7 @@ impl TableDelegate for FileTableDelegate {
             .gap_2()
             .text_center()
             .child(
-                Icon::new(icon)
-                    .size_10()
+                icon.size_10()
                     .text_color(cx.theme().muted_foreground.opacity(0.55)),
             )
             .child(div().text_sm().font_medium().child(title))
@@ -444,7 +450,7 @@ pub(crate) enum FileIconKind {
 }
 
 impl FileIconKind {
-    fn for_entry(entry: &FileEntry) -> Self {
+    pub(crate) fn for_entry(entry: &FileEntry) -> Self {
         if entry.is_dir() {
             Self::Folder
         } else {
@@ -496,33 +502,27 @@ impl From<FileIconKind> for Icon {
     }
 }
 
-pub(crate) fn column_icon_for(entry: &FileEntry) -> FileIconKind {
+pub(crate) fn entry_icon_kind(entry: &FileEntry) -> FileIconKind {
     FileIconKind::for_entry(entry)
+}
+
+pub(crate) fn icon_kind_for_path(path: &Path, is_dir: bool) -> FileIconKind {
+    if is_dir {
+        return FileIconKind::Folder;
+    }
+    let extension = path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    FileIconKind::for_extension(&extension)
 }
 
 pub(crate) fn folder_icon_color(cx: &App) -> Hsla {
     crate::gpui_theme::folder_icon_color(cx)
 }
 
-pub(crate) fn icon_for(entry: &FileEntry) -> IconName {
-    if entry.is_dir() {
-        return IconName::Folder;
-    }
-    match entry.extension.as_str() {
-        "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "bmp" | "ico" => IconName::FileImage,
-        "mp3" | "wav" | "flac" | "aac" | "ogg" => IconName::FileMusic,
-        "mp4" | "mkv" | "mov" | "avi" | "webm" => IconName::FileVideoCamera,
-        "zip" | "7z" | "rar" | "tar" | "gz" => IconName::FileArchive,
-        "rs" | "py" | "js" | "ts" | "tsx" | "jsx" | "html" | "css" | "c" | "cpp" | "h" | "cs"
-        | "java" | "go" | "kt" => IconName::FileCode,
-        "txt" | "md" | "log" | "ini" | "toml" | "yaml" | "yml" | "json" | "pdf" | "doc"
-        | "docx" | "xls" | "xlsx" | "ppt" | "pptx" => IconName::FileText,
-        _ => IconName::File,
-    }
-}
-
-pub(crate) fn icon_color(entry: &FileEntry, cx: &App) -> Hsla {
-    let kind = FileIconKind::for_entry(entry);
+pub(crate) fn icon_color_for_kind(kind: FileIconKind, cx: &App) -> Hsla {
     if kind == FileIconKind::GenericFile {
         return cx.theme().muted_foreground;
     }
@@ -551,6 +551,10 @@ pub(crate) fn icon_color(entry: &FileEntry, cx: &App) -> Hsla {
     }
 }
 
+pub(crate) fn icon_color(entry: &FileEntry, cx: &App) -> Hsla {
+    icon_color_for_kind(FileIconKind::for_entry(entry), cx)
+}
+
 pub(crate) fn vcs_icon_badge(status: VcsStatus, is_svn: bool, cx: &App) -> AnyElement {
     let color = vcs_status_color(status);
     let base = div()
@@ -574,26 +578,6 @@ pub(crate) fn vcs_icon_badge(status: VcsStatus, is_svn: bool, cx: &App) -> AnyEl
     };
     badge.child(status.code()).into_any_element()
 }
-pub(crate) fn vcs_badge(icon: IconName, status: VcsStatus) -> AnyElement {
-    let color = vcs_status_color(status);
-    h_flex()
-        .h(px(19.))
-        .items_center()
-        .gap_0p5()
-        .px_1()
-        .rounded_sm()
-        .bg(color.opacity(0.14))
-        .child(Icon::new(icon).size_3().text_color(color))
-        .child(
-            div()
-                .text_xs()
-                .font_medium()
-                .text_color(color)
-                .child(status.code()),
-        )
-        .into_any_element()
-}
-
 pub(crate) fn vcs_status_color(status: VcsStatus) -> Hsla {
     match status {
         VcsStatus::Modified | VcsStatus::PropertyModified => rgb(0xe5a84b).into(),
@@ -604,22 +588,11 @@ pub(crate) fn vcs_status_color(status: VcsStatus) -> Hsla {
     }
 }
 
-fn vcs_cell_text(entry: &FileEntry) -> String {
-    let mut values = Vec::new();
-    if let Some(status) = entry.git_status {
-        values.push(format!("Git {}", status.label()));
-    }
-    if let Some(status) = entry.svn_status {
-        values.push(format!("SVN {}", status.label()));
-    }
-    values.join("; ")
-}
-
 #[cfg(test)]
 mod tests {
     use super::{FileIconKind, FileTableDelegate};
     use crate::windows_capability_ui::SortSpec;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     #[test]
     fn column_icon_kinds_distinguish_common_file_types() {
@@ -630,6 +603,26 @@ mod tests {
         assert_eq!(FileIconKind::for_extension("rs"), FileIconKind::Code);
         assert_eq!(FileIconKind::for_extension("md"), FileIconKind::Text);
         assert_eq!(FileIconKind::for_extension(""), FileIconKind::GenericFile);
+    }
+
+    #[test]
+    fn path_icon_kinds_match_entry_icons() {
+        assert_eq!(
+            super::icon_kind_for_path(Path::new("/repo/docs"), true),
+            FileIconKind::Folder
+        );
+        assert_eq!(
+            super::icon_kind_for_path(Path::new("/repo/photo.PNG"), false),
+            FileIconKind::Image
+        );
+        assert_eq!(
+            super::icon_kind_for_path(Path::new("/repo/main.rs"), false),
+            FileIconKind::Code
+        );
+        assert_eq!(
+            super::icon_kind_for_path(Path::new("/repo/README"), false),
+            FileIconKind::GenericFile
+        );
     }
 
     #[test]
