@@ -74,7 +74,7 @@ const SIDEBAR_WIDTH: f32 = crate::gpui_theme::SIDEBAR_WIDTH;
 const TOOLBAR_CONTROL_HEIGHT: f32 = crate::gpui_theme::TOOLBAR_CONTROL_HEIGHT;
 const STORAGE_SIDEBAR_ROW_HEIGHT: f32 = 52.;
 const COLUMN_WIDTH: f32 = 274.;
-const COLUMN_STRIP_GAP: f32 = crate::gpui_theme::CONTENT_GAP;
+const COLUMN_STRIP_GAP: f32 = 2.;
 const COLUMN_STRIP_PADDING: f32 = 0.;
 const WORKSPACE_PADDING: f32 = crate::gpui_theme::WORKSPACE_PADDING;
 const SPLIT_PANE_RADIUS: f32 = 14.;
@@ -9668,10 +9668,11 @@ impl KiteApp {
         h_flex()
             .id("fused-column-pair")
             .h_full()
+            .flex_grow_1()
             .flex_shrink_0()
             .items_stretch()
             .gap_0()
-            .rounded(px(crate::gpui_theme::PANEL_RADIUS))
+            .rounded(px(crate::gpui_theme::COLUMN_PANEL_RADIUS))
             .overflow_hidden()
             .bg(crate::gpui_theme::glass_surface(cx, true))
             .border_1()
@@ -10157,6 +10158,7 @@ impl KiteApp {
                 .into_any_element()
         });
 
+        let is_last_pane = index + 1 == self.column_panes.len();
         let mut column = v_flex()
             .id(("column", index))
             .on_hover(cx.listener(move |this, hovered: &bool, _window, _cx| {
@@ -10170,9 +10172,12 @@ impl KiteApp {
             .h_full()
             .flex_shrink_0()
             .overflow_hidden();
+        if is_last_pane {
+            column = column.min_w(px(column_width)).flex_grow_1().flex_shrink_0();
+        }
         if !joins_fused_surface {
             column = column
-                .rounded(px(crate::gpui_theme::PANEL_RADIUS))
+                .rounded(px(crate::gpui_theme::COLUMN_PANEL_RADIUS))
                 .bg(surface_background)
                 .border_1()
                 .border_color(border)
@@ -13662,6 +13667,11 @@ impl KiteApp {
 
         let show_sidebar = self.show_sidebar;
         let sidebar = (include_sidebar && show_sidebar).then(|| self.render_sidebar(cx));
+        let content_padding = if column_mode {
+            crate::gpui_theme::COLUMN_VIEW_PADDING
+        } else {
+            WORKSPACE_PADDING
+        };
         let content_view =
             self.render_workspace_content(window, cx, column_mode, include_inspector);
         let workspace_content = {
@@ -13696,7 +13706,7 @@ impl KiteApp {
                                 .flex_1()
                                 .min_h_0()
                                 .w_full()
-                                .p(px(WORKSPACE_PADDING))
+                                .p(px(content_padding))
                                 .child(content_view),
                         ),
                 )
@@ -13979,6 +13989,11 @@ impl KiteApp {
         self.prepare_workspace_render(window, cx);
         let loading = self.loading;
         let column_mode = self.view_mode == ViewMode::Columns && self.active_search.is_none();
+        let content_padding = if column_mode {
+            crate::gpui_theme::COLUMN_VIEW_PADDING
+        } else {
+            crate::gpui_theme::CONTENT_GAP
+        };
         let banners = self.render_workspace_banners(cx);
         let content_view = self.render_workspace_content(window, cx, column_mode, false);
         let pane_content = v_flex()
@@ -14011,7 +14026,7 @@ impl KiteApp {
                             .flex_1()
                             .min_h_0()
                             .w_full()
-                            .p(px(crate::gpui_theme::CONTENT_GAP))
+                            .p(px(content_padding))
                             .child(content_view),
                     ),
             )
