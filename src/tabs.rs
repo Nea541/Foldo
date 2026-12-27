@@ -3074,6 +3074,14 @@ impl Render for KiteWindow {
         let inspector_overlay_visible = inspector_visible && !inspector_column_visible;
         let top_bar = self.render_window_top_bar(sidebar_visible || staging_column_visible, cx);
         let status_banner = self.render_window_status_banner(cx);
+        let status_banner_visible = status_banner.is_some();
+        let inspector_overlay_top = TAB_BAR_HEIGHT
+            + if status_banner_visible { 30. } else { 0. }
+            + crate::gpui_theme::TOOLBAR_HEIGHT
+            + crate::gpui_theme::PATH_BAR_HEIGHT
+            + crate::gpui_theme::WORKSPACE_PADDING;
+        let inspector_overlay_bottom =
+            crate::gpui_theme::STATUS_BAR_HEIGHT + crate::gpui_theme::WORKSPACE_PADDING;
         let sidebar = self.render_sidebar_element(cx);
         let staging =
             staging_column_visible.then(|| self.render_staging_shelf(sidebar_visible, cx));
@@ -3124,9 +3132,9 @@ impl Render for KiteWindow {
                         this.child(
                             div()
                                 .absolute()
-                                .top(px(TAB_BAR_HEIGHT + crate::gpui_theme::WORKSPACE_PADDING))
+                                .top(px(inspector_overlay_top))
                                 .right(px(crate::gpui_theme::WORKSPACE_PADDING))
-                                .bottom(px(crate::gpui_theme::WORKSPACE_PADDING))
+                                .bottom(px(inspector_overlay_bottom))
                                 .w(px(crate::gpui_theme::INSPECTOR_WIDTH))
                                 .child(inspector),
                         )

@@ -1283,6 +1283,7 @@ pub struct KiteApp {
     column_scroll: ScrollHandle,
     column_vertical_scrolls: Vec<ColumnListScroll>,
     column_scroll_pending: bool,
+    last_columns_width: f32,
     column_preview: Option<ColumnPreviewState>,
     pending_file_selection: Option<PathBuf>,
     pending_file_selection_opens: bool,
@@ -1778,6 +1779,7 @@ impl KiteApp {
             column_scroll: ScrollHandle::new(),
             column_vertical_scrolls: Vec::new(),
             column_scroll_pending: false,
+            last_columns_width: 0.,
             column_preview: None,
             pending_file_selection: initial_file.clone(),
             pending_file_selection_opens: true,
@@ -13509,6 +13511,39 @@ impl KiteApp {
                     this.navigate_to(path.clone(), NavigationIntent::Push, window, cx)
                 });
             });
+        }
+        let viewport_width = window.viewport_size().width.as_f32();
+        let columns_width = if self.embedded_in_window_shell {
+            crate::gpui_theme::workspace_columns(
+                viewport_width,
+                self.show_sidebar,
+                self.staging_shelf_visible,
+                self.show_preview,
+            )
+            .workspace_width
+        } else {
+            let sidebar_width = if self.show_sidebar {
+                crate::gpui_theme::SIDEBAR_WIDTH
+            } else {
+                0.
+            };
+            let inspector_width = if self.show_preview
+                && viewport_width >= RIGHT_PANE_OVERLAY_BREAKPOINT
+                && !(self.split_active && viewport_width < 1680.)
+            {
+                INSPECTOR_WIDTH + ISLAND_GAP
+            } else {
+                0.
+            };
+            (viewport_width - sidebar_width - inspector_width).max(0.)
+        };
+        if (self.last_columns_width - columns_width).abs() > 0.5 {
+            self.last_columns_width = columns_width;
+            if self.view_mode == ViewMode::Columns && self.active_search.is_none() {
+                // Window or side-column resizes can leave the active column
+                // scrolled off-screen; keep the rightmost column in view.
+                self.column_scroll_pending = true;
+            }
         }
         if self.column_scroll_pending {
             self.column_scroll_pending = false;

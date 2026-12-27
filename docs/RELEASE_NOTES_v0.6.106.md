@@ -43,6 +43,8 @@ This release brings the GPUI workbench in line with the macOS SwiftUI layout: st
 - Tighten the GPUI workspace metrics for higher space utilization: content gap 10 → 5, panel radius 18 → 14, and workspace padding 12 → 6.
 - Fix a macOS deadlock in the directory snapshot cache where the FSEvents watcher thread called `unwatch` while still holding the watcher lock; watcher reconciliation now runs entirely outside the cache lock.
 - Add pure helper tests for workspace column docking, toolbar density tiers, staging deduplication/insertion, and staged-path removal after a move.
+- Keep the active column scrolled into view whenever the window is resized or the sidebar, staging, or inspector column width changes, so the newest column never drifts off-screen.
+- Anchor the overlaid inspector below the toolbar and path bar and above the status bar when the window is too narrow to dock it, instead of covering the main workspace controls.
 - Update the Windows drag-upload E2E to locate the rightmost active column header via UI Automation instead of a fixed window fraction, keeping the drag origin stable regardless of staging or inspector columns.
 
 ## Compatibility
