@@ -239,33 +239,35 @@ function Find-FileRow {
     }
 }
 
-function Find-ColumnHeaderBottom {
+function Find-RightmostColumnHeader {
     param([int]$ProcessId)
     $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
     $processCondition = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::ProcessIdProperty,
         $ProcessId
     )
-    $headerNames = @("分栏显示规则")
-    $bottoms = @()
+    $best = $null
+    $bestRight = [double]::NegativeInfinity
     foreach ($element in $rootElement.FindAll(
         [System.Windows.Automation.TreeScope]::Descendants,
         $processCondition
     )) {
         try {
-            if ($headerNames -contains $element.Current.Name) {
-                $rect = $element.Current.BoundingRectangle
-                if ($rect.Width -gt 0 -and $rect.Height -gt 0 -and -not $element.Current.IsOffscreen) {
-                    $bottoms += $rect.Bottom
-                }
+            if ($element.Current.Name -ne "分栏显示规则") {
+                continue
+            }
+            $rect = $element.Current.BoundingRectangle
+            if ($rect.Width -le 0 -or $rect.Height -le 0 -or $element.Current.IsOffscreen) {
+                continue
+            }
+            if ($rect.Right -gt $bestRight) {
+                $bestRight = $rect.Right
+                $best = $element
             }
         } catch {
         }
     }
-    if ($bottoms.Count -eq 0) {
-        return $null
-    }
-    return ($bottoms | Measure-Object -Maximum).Maximum
+    return $best
 }
 
 function Move-Window {
@@ -431,27 +433,34 @@ function Test-BrowserUpload {
         } else {
             $kiteWindow = [System.Windows.Automation.AutomationElement]::FromHandle($KiteHandle)
             $rect = $kiteWindow.Current.BoundingRectangle
-            $columnHeaderBottom = Find-ColumnHeaderBottom -ProcessId $KiteProcess.Id
-            $primerY = if ($null -ne $columnHeaderBottom) {
-                [int]($columnHeaderBottom + 15)
+            $columnHeader = Find-RightmostColumnHeader -ProcessId $KiteProcess.Id
+            if ($null -ne $columnHeader) {
+                $headerRect = $columnHeader.Current.BoundingRectangle
+                # The header's rule button is inset at the right edge of the active
+                # column; aim 120 px left of it so staging/inspector columns cannot
+                # shift the drag origin onto an ancestor column.
+                $primerX = [int]($headerRect.Left - 120)
+                $primerY = [int]($headerRect.Bottom + 15)
             } else {
-                [int]($rect.Top + 178)
+                $primerX = [int]($rect.Right - 150)
+                $primerY = [int]($rect.Top + 196)
             }
             # Focusing a column can reflow the column strip. Establish that layout first,
-            # then drag from the stable file column before invoking the actual gesture.
-            Invoke-NativeClick -X ([int]($rect.Left + ($rect.Width * 0.75))) -Y $primerY
+            # then drag from the active rightmost column before invoking the gesture.
+            Invoke-NativeClick -X $primerX -Y $primerY
             Start-Sleep -Milliseconds 700
             $kiteWindow = [System.Windows.Automation.AutomationElement]::FromHandle($KiteHandle)
             $rect = $kiteWindow.Current.BoundingRectangle
-            $columnHeaderBottom = Find-ColumnHeaderBottom -ProcessId $KiteProcess.Id
-            # With the preview/Agent pane closed, the active file column is the
-            # rightmost column of the three-column layout.
-            $fromX = [int]($rect.Left + ($rect.Width * 0.75))
-            if ($null -ne $columnHeaderBottom) {
-                # The first file row follows the 39 px column header and 30 px row.
-                $fromY = [int]($columnHeaderBottom + 15)
+            $columnHeader = Find-RightmostColumnHeader -ProcessId $KiteProcess.Id
+            if ($null -ne $columnHeader) {
+                $headerRect = $columnHeader.Current.BoundingRectangle
+                $fromX = [int]($headerRect.Left - 120)
+                $fromY = [int]($headerRect.Bottom + 15)
             } else {
-                $fromY = [int]($rect.Top + 178)
+                # With the preview/Agent pane closed, the active file column is the
+                # rightmost column; its first row sits below the column header.
+                $fromX = [int]($rect.Right - 150)
+                $fromY = [int]($rect.Top + 196)
             }
         }
         $toX = [int]($BrowserX + ($BrowserWidth / 2))
