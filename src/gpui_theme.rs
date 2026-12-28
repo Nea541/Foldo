@@ -336,6 +336,65 @@ pub(crate) fn search_border(cx: &App) -> Hsla {
     }
 }
 
+/// Dedicated Apple-style settings materials. The settings window intentionally
+/// uses crisp, neutral grouped surfaces instead of the warm workspace glass so
+/// controls, cards, and labels keep clear semantic contrast.
+pub(crate) fn settings_sidebar_surface(cx: &App) -> Hsla {
+    if is_dark(cx) {
+        rgb(0x24252A).into()
+    } else {
+        rgb(0xF5F5F7).into()
+    }
+}
+
+pub(crate) fn settings_content_surface(cx: &App) -> Hsla {
+    if is_dark(cx) {
+        rgb(0x1B1C20).into()
+    } else {
+        rgb(0xFFFFFF).into()
+    }
+}
+
+pub(crate) fn settings_titlebar_surface(cx: &App) -> Hsla {
+    if is_dark(cx) {
+        rgb(0x1F2024).into()
+    } else {
+        rgb(0xFFFFFF).into()
+    }
+}
+
+pub(crate) fn settings_card_surface(cx: &App) -> Hsla {
+    if is_dark(cx) {
+        rgb(0x28292E).into()
+    } else {
+        rgb(0xF5F5F7).into()
+    }
+}
+
+pub(crate) fn settings_card_border(cx: &App) -> Hsla {
+    if is_dark(cx) {
+        rgba(0xFFFFFF0A).into()
+    } else {
+        rgba(0x00000008).into()
+    }
+}
+
+pub(crate) fn settings_divider(cx: &App) -> Hsla {
+    if is_dark(cx) {
+        rgba(0xFFFFFF14).into()
+    } else {
+        rgba(0x00000012).into()
+    }
+}
+
+pub(crate) fn profile_avatar_surface(cx: &App) -> Hsla {
+    if is_dark(cx) {
+        rgba(0xFFFFFF1A).into()
+    } else {
+        rgba(0x00000012).into()
+    }
+}
+
 pub(crate) fn folder_icon_color(cx: &App) -> Hsla {
     if is_dark(cx) {
         rgb(0x64AEFF).into()

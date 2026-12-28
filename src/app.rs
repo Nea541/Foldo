@@ -51,7 +51,7 @@ use crate::windows_capability_ui::{
 use crate::workspace_window::WorkspaceWindow;
 use gpui_kit::assets::IconName;
 use gpui_kit::base::{Selectable as _, SelectableText, TextSelectionHandle};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::clipboard::Clipboard;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{ContextMenuExt as _, DropdownMenu as _, PopupMenu, PopupMenuItem};
@@ -63,7 +63,7 @@ use gpui_kit::component::text::{TextView, TextViewState};
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, FocusableExt as _, Icon, Sizable as _, Size,
-    StyledExt as _, ThemeMode, h_flex, v_flex,
+    StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::{FluentBuilder as _, StatefulInteractiveElement as _};
 use gpui_kit::*;
@@ -7603,6 +7603,7 @@ impl KiteApp {
     ) {
         let git_auto_fetch = preferences.git_auto_fetch;
         let git_auto_fetch_minutes = preferences.git_auto_fetch_minutes;
+        self.appearance_preference = preferences.appearance;
         self.show_sidebar = preferences.sidebar_visible;
         self.show_preview = preferences.preview_visible;
         self.show_column_details = preferences.column_details_visible;
@@ -7644,27 +7645,6 @@ impl KiteApp {
         self.create_start_menu_shortcut(&CreateStartMenuShortcut, window, cx);
     }
 
-    fn set_appearance_preference(
-        &mut self,
-        appearance: AppearancePreference,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if let Err(error) = ui_preferences::update_ui_preferences(move |preferences| {
-            preferences.appearance = appearance;
-        }) {
-            self.notice = None;
-            self.error = Some(error.into());
-        }
-        self.appearance_preference = appearance;
-        let mode = match appearance {
-            AppearancePreference::System => ThemeMode::from(window.appearance()),
-            AppearancePreference::Light => ThemeMode::Light,
-            AppearancePreference::Dark => ThemeMode::Dark,
-        };
-        crate::gpui_theme::apply_theme(mode, Some(window), cx);
-        cx.notify();
-    }
     fn sidebar_item(&self, item: SidebarItem, cx: &mut Context<Self>) -> AnyElement {
         let SidebarItem {
             id,
@@ -8027,28 +8007,23 @@ impl KiteApp {
             content = content.child(self.portable_device_item(device, cx));
         }
 
-        let current_appearance = self.appearance_preference;
-        let theme_icon = match current_appearance {
-            AppearancePreference::System => IconName::Monitor,
-            AppearancePreference::Light => IconName::Sun,
-            AppearancePreference::Dark => IconName::Moon,
-        };
-        let theme_tooltip = match current_appearance {
-            AppearancePreference::System => "外观：跟随系统",
-            AppearancePreference::Light => "外观：浅色",
-            AppearancePreference::Dark => "外观：深色",
-        };
-        let theme_entity = cx.weak_entity();
+        let muted = cx.theme().muted_foreground;
+        let hover = crate::gpui_theme::hover_surface(cx);
+        let active = crate::gpui_theme::sidebar_selection_bg(cx);
         let update_indicator = update_center::sidebar_indicator(cx).map(|(label, fraction)| {
+            let accessibility_label = label.to_string();
             h_flex()
+                .w_full()
                 .gap(px(4.))
                 .items_center()
                 .child(
                     Button::new("sidebar-update")
                         .ghost()
                         .compact()
+                        .icon(IconName::Download)
                         .label(label)
                         .tooltip("打开更新设置")
+                        .accessibility_label(accessibility_label)
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.open_updates_window(window, cx)
                         })),
@@ -8056,7 +8031,7 @@ impl KiteApp {
                 .when_some(fraction, |this, fraction| {
                     this.child(
                         div()
-                            .w(px(36.))
+                            .w(px(40.))
                             .h(px(3.))
                             .rounded_full()
                             .overflow_hidden()
@@ -8064,7 +8039,7 @@ impl KiteApp {
                             .child(
                                 div()
                                     .h_full()
-                                    .w(px((36. * fraction).max(2.)))
+                                    .w(px((40. * fraction).max(2.)))
                                     .rounded_full()
                                     .bg(cx.theme().primary),
                             ),
@@ -8109,92 +8084,82 @@ impl KiteApp {
                     .child(content),
             )
             .child(
-                h_flex()
-                    .h(px(42.))
+                v_flex()
                     .w_full()
                     .flex_shrink_0()
-                    .px(px(8.))
-                    .gap(px(4.))
-                    .items_center()
                     .border_t_1()
                     .border_color(crate::gpui_theme::hairline(cx))
+                    .px(px(8.))
+                    .py(px(8.))
+                    .when_some(update_indicator, |this, indicator| {
+                        this.child(h_flex().w_full().px(px(4.)).pb(px(6.)).child(indicator))
+                    })
                     .child(
                         Button::new("sidebar-settings")
-                            .ghost()
+                            .custom(
+                                ButtonCustomVariant::new(cx)
+                                    .color(cx.theme().transparent)
+                                    .foreground(cx.theme().foreground)
+                                    .hover(hover)
+                                    .active(active),
+                            )
                             .compact()
-                            .icon(IconName::Settings)
-                            .label("设置")
-                            .tooltip("Kite 设置")
+                            .w_full()
+                            .h(px(50.))
+                            .p_0()
+                            .rounded(px(10.))
+                            .tooltip("打开个人设置")
+                            .accessibility_label("打开个人设置")
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.open_settings_window(window, cx)
-                            })),
-                    )
-                    .when_some(update_indicator, |this, indicator| this.child(indicator))
-                    .child(div().flex_1())
-                    .child(
-                        Button::new("sidebar-theme")
-                            .ghost()
-                            .compact()
-                            .icon(theme_icon)
-                            .tooltip(theme_tooltip)
-                            .accessibility_label(theme_tooltip)
-                            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
-                                let system_entity = theme_entity.clone();
-                                let light_entity = theme_entity.clone();
-                                let dark_entity = theme_entity.clone();
-                                menu.min_w(px(180.))
-                                    .item(
-                                        PopupMenuItem::new("跟随系统")
-                                            .checked(
-                                                current_appearance == AppearancePreference::System,
-                                            )
-                                            .on_click(move |_, window, app| {
-                                                if let Some(entity) = system_entity.upgrade() {
-                                                    entity.update(app, |this, cx| {
-                                                        this.set_appearance_preference(
-                                                            AppearancePreference::System,
-                                                            window,
-                                                            cx,
-                                                        );
-                                                    });
-                                                }
-                                            }),
+                            }))
+                            .child(
+                                h_flex()
+                                    .w_full()
+                                    .h_full()
+                                    .px(px(7.))
+                                    .gap(px(10.))
+                                    .items_center()
+                                    .child(
+                                        div()
+                                            .size(px(32.))
+                                            .flex_shrink_0()
+                                            .rounded_full()
+                                            .bg(crate::gpui_theme::profile_avatar_surface(cx))
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .child(
+                                                Icon::new(IconName::UserRound)
+                                                    .size(px(17.))
+                                                    .text_color(muted),
+                                            ),
                                     )
-                                    .item(
-                                        PopupMenuItem::new("浅色")
-                                            .checked(
-                                                current_appearance == AppearancePreference::Light,
+                                    .child(
+                                        v_flex()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .gap(px(1.))
+                                            .child(
+                                                div()
+                                                    .text_size(px(13.))
+                                                    .font_medium()
+                                                    .text_color(cx.theme().foreground)
+                                                    .child("当前用户"),
                                             )
-                                            .on_click(move |_, window, app| {
-                                                if let Some(entity) = light_entity.upgrade() {
-                                                    entity.update(app, |this, cx| {
-                                                        this.set_appearance_preference(
-                                                            AppearancePreference::Light,
-                                                            window,
-                                                            cx,
-                                                        );
-                                                    });
-                                                }
-                                            }),
+                                            .child(
+                                                div()
+                                                    .text_size(px(10.5))
+                                                    .text_color(muted)
+                                                    .child("个人设置"),
+                                            ),
                                     )
-                                    .item(
-                                        PopupMenuItem::new("深色")
-                                            .checked(
-                                                current_appearance == AppearancePreference::Dark,
-                                            )
-                                            .on_click(move |_, window, app| {
-                                                if let Some(entity) = dark_entity.upgrade() {
-                                                    entity.update(app, |this, cx| {
-                                                        this.set_appearance_preference(
-                                                            AppearancePreference::Dark,
-                                                            window,
-                                                            cx,
-                                                        );
-                                                    });
-                                                }
-                                            }),
-                                    )
-                            }),
+                                    .child(
+                                        Icon::new(IconName::Settings)
+                                            .size(px(15.))
+                                            .text_color(muted),
+                                    ),
+                            ),
                     ),
             )
             .into_any_element()

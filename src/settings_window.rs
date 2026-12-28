@@ -18,7 +18,7 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, Sizable as _, Size, StyledExt as _, ThemeMode,
-    WindowExt as _, h_flex, v_flex,
+    TitleBar, WindowExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -70,14 +70,6 @@ impl SettingsPage {
             Self::Updates => rgb(0x34C759).into(),
             Self::About => rgb(0xAF52DE).into(),
         }
-    }
-}
-
-fn settings_card_surface(cx: &App) -> Hsla {
-    if cx.theme().mode.is_dark() {
-        rgba(0xFFFFFF0D).into()
-    } else {
-        rgba(0x00000008).into()
     }
 }
 
@@ -1079,7 +1071,7 @@ impl SettingsWindow {
         let muted = cx.theme().muted_foreground;
         let top = v_flex()
             .w_full()
-            .pt(px(4.))
+            .pt(px(crate::gpui_theme::WINDOW_TOP_BAR_HEIGHT + 4.))
             .pb(px(10.))
             .child(self.render_sidebar_section(
                 "应用",
@@ -1094,37 +1086,37 @@ impl SettingsWindow {
             .child(self.render_sidebar_section(
                 "工作流",
                 &[SettingsPage::FileHandling, SettingsPage::Agent],
-                px(16.),
+                px(18.),
                 cx,
             ))
-            .child(self.render_sidebar_section(
-                "系统",
-                &[SettingsPage::Updates, SettingsPage::About],
-                px(16.),
-                cx,
-            ));
+            .child(self.render_sidebar_section("系统", &[SettingsPage::Updates], px(18.), cx));
 
         let bottom = v_flex()
             .w_full()
             .border_t_1()
-            .border_color(crate::gpui_theme::hairline(cx))
+            .border_color(crate::gpui_theme::settings_divider(cx))
+            .px(px(8.))
+            .pt(px(8.))
+            .pb(px(6.))
+            .child(self.render_sidebar_item(SettingsPage::About, cx))
             .child(
                 div()
                     .w_full()
-                    .px(px(14.))
-                    .py(px(9.))
-                    .text_size(px(10.))
-                    .text_color(muted.opacity(0.72))
+                    .px(px(10.))
+                    .pt(px(3.))
+                    .pb(px(4.))
+                    .text_size(px(9.5))
+                    .text_color(muted.opacity(0.58))
                     .child(format!("Kite {}", env!("KITE_BUILD_VERSION"))),
             );
 
         v_flex()
-            .w(px(218.))
+            .w(px(crate::gpui_theme::SIDEBAR_WIDTH))
             .h_full()
             .flex_shrink_0()
             .border_r_1()
-            .border_color(crate::gpui_theme::hairline(cx))
-            .bg(crate::gpui_theme::sidebar_surface(cx))
+            .border_color(crate::gpui_theme::settings_divider(cx))
+            .bg(crate::gpui_theme::settings_sidebar_surface(cx))
             .child(
                 div()
                     .flex_1()
@@ -1153,11 +1145,11 @@ impl SettingsWindow {
             .pt(top_padding)
             .child(
                 div()
-                    .px(px(16.))
-                    .pb(px(4.))
-                    .text_size(px(12.5))
-                    .font_semibold()
-                    .text_color(cx.theme().muted_foreground)
+                    .px(px(12.))
+                    .pb(px(6.))
+                    .text_size(px(11.5))
+                    .font_medium()
+                    .text_color(cx.theme().muted_foreground.opacity(0.86))
                     .child(title),
             )
             .child(rows)
@@ -1194,9 +1186,9 @@ impl SettingsWindow {
         .selected(selected)
         .accessibility_label(SharedString::from(page.title()))
         .w_full()
-        .h(px(36.))
+        .h(px(34.))
         .p_0()
-        .rounded(px(18.))
+        .rounded(px(8.))
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
             this.request_page_change(page, window, cx);
         }))
@@ -1204,22 +1196,22 @@ impl SettingsWindow {
             h_flex()
                 .h_full()
                 .w_full()
-                .gap(px(10.))
+                .gap(px(9.))
                 .items_center()
                 .px(px(10.))
                 .child(
                     div()
-                        .w(px(23.))
+                        .w(px(22.))
                         .flex()
                         .justify_center()
-                        .child(Icon::new(page.icon()).size(px(17.)).text_color(icon_color)),
+                        .child(Icon::new(page.icon()).size(px(16.)).text_color(icon_color)),
                 )
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_size(px(14.5))
+                        .text_size(px(13.5))
                         .when(selected, |this| this.font_medium())
                         .text_color(foreground)
                         .child(page.title()),
@@ -1228,34 +1220,16 @@ impl SettingsWindow {
         .into_any_element()
     }
 
-    fn render_header(&mut self) -> AnyElement {
-        let tint = self.page.tint();
+    fn render_header(&mut self, cx: &App) -> AnyElement {
         h_flex()
-            .gap(px(10.))
+            .w_full()
+            .min_w_0()
             .items_center()
             .child(
                 div()
-                    .size(px(30.))
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(8.))
-                    .bg(linear_gradient(
-                        135.,
-                        linear_color_stop(tint.opacity(0.78), 0.),
-                        linear_color_stop(tint, 1.),
-                    ))
-                    .child(
-                        Icon::new(self.page.icon())
-                            .size(px(14.))
-                            .text_color(rgb(0xFFFFFF)),
-                    ),
-            )
-            .child(
-                div()
-                    .text_size(px(22.))
+                    .text_size(px(20.))
                     .font_semibold()
+                    .text_color(cx.theme().foreground)
                     .child(self.page.title()),
             )
             .into_any_element()
@@ -3043,33 +3017,50 @@ impl SettingsWindow {
             let down_id = tool_id.clone();
             let up_ids = tool_ids.clone();
             let down_ids = tool_ids.clone();
+            let muted = cx.theme().muted_foreground;
             let controls = h_flex()
-                .gap_2()
+                .gap(px(6.))
+                .items_center()
                 .child(
-                    Switch::new(SharedString::from(format!("tool-pin-{tool_id}")))
-                        .checked(pinned)
-                        .small()
-                        .accessibility_label(format!("固定 {display_name}"))
-                        .on_click(cx.listener(move |this, checked, window, cx| {
-                            this.preferences.tool_policy.set_pinned(&pin_id, *checked);
-                            this.save_preferences(window, cx);
-                        })),
+                    h_flex()
+                        .gap(px(4.))
+                        .items_center()
+                        .child(div().text_size(px(10.5)).text_color(muted).child("固定"))
+                        .child(
+                            Switch::new(SharedString::from(format!("tool-pin-{tool_id}")))
+                                .checked(pinned)
+                                .small()
+                                .accessibility_label(format!("固定 {display_name}"))
+                                .on_click(cx.listener(move |this, checked, window, cx| {
+                                    this.preferences.tool_policy.set_pinned(&pin_id, *checked);
+                                    this.save_preferences(window, cx);
+                                })),
+                        ),
                 )
                 .child(
-                    Switch::new(SharedString::from(format!("tool-hide-{tool_id}")))
-                        .checked(hidden)
-                        .small()
-                        .accessibility_label(format!("隐藏 {display_name}"))
-                        .on_click(cx.listener(move |this, checked, window, cx| {
-                            this.preferences.tool_policy.set_hidden(&hide_id, *checked);
-                            this.save_preferences(window, cx);
-                        })),
+                    h_flex()
+                        .gap(px(4.))
+                        .items_center()
+                        .child(div().text_size(px(10.5)).text_color(muted).child("隐藏"))
+                        .child(
+                            Switch::new(SharedString::from(format!("tool-hide-{tool_id}")))
+                                .checked(hidden)
+                                .small()
+                                .accessibility_label(format!("隐藏 {display_name}"))
+                                .on_click(cx.listener(move |this, checked, window, cx| {
+                                    this.preferences.tool_policy.set_hidden(&hide_id, *checked);
+                                    this.save_preferences(window, cx);
+                                })),
+                        ),
                 )
                 .child(
                     Button::new(SharedString::from(format!("tool-up-{tool_id}")))
                         .ghost()
                         .compact()
-                        .label("↑")
+                        .icon(IconName::ArrowUp)
+                        .disabled(index == 0)
+                        .tooltip("上移")
+                        .accessibility_label(format!("上移 {display_name}"))
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             move_tool_in_policy(
                                 &mut this.preferences.tool_policy,
@@ -3084,7 +3075,10 @@ impl SettingsWindow {
                     Button::new(SharedString::from(format!("tool-down-{tool_id}")))
                         .ghost()
                         .compact()
-                        .label("↓")
+                        .icon(IconName::ArrowDown)
+                        .disabled(index + 1 >= definitions.len())
+                        .tooltip("下移")
+                        .accessibility_label(format!("下移 {display_name}"))
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             move_tool_in_policy(
                                 &mut this.preferences.tool_policy,
@@ -3654,7 +3648,8 @@ impl SettingsWindow {
             .gap(px(8.))
             .child(
                 div()
-                    .text_sm()
+                    .px(px(2.))
+                    .text_size(px(13.))
                     .font_semibold()
                     .text_color(cx.theme().foreground)
                     .child(title),
@@ -3664,14 +3659,16 @@ impl SettingsWindow {
                     .w_full()
                     .overflow_hidden()
                     .rounded(px(12.))
-                    .bg(settings_card_surface(cx))
+                    .border_1()
+                    .border_color(crate::gpui_theme::settings_card_border(cx))
+                    .bg(crate::gpui_theme::settings_card_surface(cx))
                     .children(rows),
             )
             .when_some(footer, |this, footer| {
                 this.child(
                     div()
                         .px(px(2.))
-                        .text_xs()
+                        .text_size(px(11.))
                         .line_height(relative(1.45))
                         .text_color(cx.theme().muted_foreground)
                         .child(footer),
@@ -3690,13 +3687,13 @@ impl SettingsWindow {
         h_flex()
             .id(id)
             .w_full()
-            .min_h(px(48.))
+            .min_h(px(46.))
             .justify_between()
-            .gap(px(16.))
+            .gap(px(14.))
             .items_center()
-            .px_4()
-            .py_2()
-            .child(div().flex_1().text_sm().font_medium().child(title))
+            .px(px(16.))
+            .py(px(8.))
+            .child(div().flex_1().text_size(px(13.)).font_medium().child(title))
             .child(
                 div()
                     .flex_shrink_0()
@@ -3709,15 +3706,17 @@ impl SettingsWindow {
     fn settings_info_box(&self, text: &'static str, cx: &App) -> AnyElement {
         h_flex()
             .w_full()
-            .gap(px(10.))
+            .gap(px(9.))
             .items_start()
             .rounded(px(10.))
-            .bg(settings_card_surface(cx))
-            .px_4()
-            .py_3()
+            .border_1()
+            .border_color(crate::gpui_theme::settings_card_border(cx))
+            .bg(crate::gpui_theme::settings_card_surface(cx))
+            .px(px(14.))
+            .py(px(10.))
             .child(
                 Icon::new(IconName::Info)
-                    .size(px(14.))
+                    .size(px(13.))
                     .mt(px(1.))
                     .text_color(cx.theme().muted_foreground),
             )
@@ -3725,8 +3724,8 @@ impl SettingsWindow {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .text_xs()
-                    .line_height(relative(1.45))
+                    .text_size(px(11.))
+                    .line_height(relative(1.42))
                     .text_color(cx.theme().muted_foreground)
                     .child(text),
             )
@@ -3744,14 +3743,15 @@ impl SettingsWindow {
         v_flex()
             .id(id)
             .w_full()
-            .gap_1p5()
-            .px_4()
-            .py_3()
-            .child(div().text_sm().font_medium().child(title))
+            .gap(px(6.))
+            .px(px(16.))
+            .py(px(12.))
+            .child(div().text_size(px(13.)).font_medium().child(title))
             .when_some(detail, |this, detail| {
                 this.child(
                     div()
-                        .text_xs()
+                        .text_size(px(11.))
+                        .line_height(relative(1.35))
                         .text_color(cx.theme().muted_foreground)
                         .child(detail),
                 )
@@ -3771,21 +3771,22 @@ impl SettingsWindow {
         h_flex()
             .id(id)
             .w_full()
-            .min_h(px(56.))
-            .gap(px(16.))
+            .min_h(px(48.))
+            .gap(px(14.))
             .items_center()
-            .px_4()
-            .py(px(11.))
+            .px(px(16.))
+            .py(px(9.))
             .child(
                 v_flex()
                     .flex_1()
                     .min_w_0()
-                    .gap_1()
-                    .child(div().text_sm().font_medium().child(title))
+                    .gap(px(2.))
+                    .child(div().text_size(px(13.)).font_medium().child(title))
                     .when_some(detail, |this, detail| {
                         this.child(
                             div()
-                                .text_xs()
+                                .text_size(px(11.))
+                                .line_height(relative(1.35))
                                 .text_color(cx.theme().muted_foreground)
                                 .child(detail),
                         )
@@ -3806,21 +3807,22 @@ impl SettingsWindow {
         h_flex()
             .id(SharedString::from(id))
             .w_full()
-            .min_h(px(56.))
-            .gap(px(16.))
+            .min_h(px(48.))
+            .gap(px(14.))
             .items_center()
-            .px_4()
-            .py(px(11.))
+            .px(px(16.))
+            .py(px(9.))
             .child(
                 v_flex()
                     .flex_1()
                     .min_w_0()
-                    .gap_1()
-                    .child(div().text_sm().font_medium().child(title))
+                    .gap(px(2.))
+                    .child(div().text_size(px(13.)).font_medium().child(title))
                     .when_some(detail, |this, detail| {
                         this.child(
                             div()
-                                .text_xs()
+                                .text_size(px(11.))
+                                .line_height(relative(1.35))
                                 .text_color(cx.theme().muted_foreground)
                                 .child(detail),
                         )
@@ -3834,7 +3836,7 @@ impl SettingsWindow {
         div()
             .mx(px(16.))
             .h(px(1.))
-            .bg(crate::gpui_theme::hairline(cx))
+            .bg(crate::gpui_theme::settings_divider(cx))
             .into_any_element()
     }
 }
@@ -3845,27 +3847,42 @@ impl Render for SettingsWindow {
             .agent_editor
             .is_some()
             .then(|| self.render_agent_editor(cx));
+        let titlebar = TitleBar::new()
+            .w_full()
+            .h(px(crate::gpui_theme::WINDOW_TOP_BAR_HEIGHT))
+            .flex_shrink_0()
+            .pl(px(0.))
+            .bg(crate::gpui_theme::settings_titlebar_surface(cx))
+            .border_b_1()
+            .border_color(crate::gpui_theme::settings_card_border(cx))
+            .child(
+                h_flex()
+                    .flex_1()
+                    .w_full()
+                    .h_full()
+                    .px(px(28.))
+                    .items_center()
+                    .child(self.render_header(cx)),
+            );
+        let sidebar = self.render_sidebar(cx);
+        let page = self.render_page(window, cx);
         let content = h_flex()
             .size_full()
-            .bg(crate::gpui_theme::window_backdrop(cx))
+            .bg(crate::gpui_theme::settings_content_surface(cx))
             .text_color(cx.theme().foreground)
-            .child(self.render_sidebar(cx))
+            .child(sidebar)
             .child(
-                div()
-                    .flex_1()
-                    .h_full()
-                    .min_w_0()
-                    .overflow_y_scrollbar()
-                    .child(
+                v_flex().flex_1().h_full().min_w_0().child(titlebar).child(
+                    div().flex_1().min_h_0().overflow_y_scrollbar().child(
                         v_flex()
                             .w_full()
-                            .gap(px(20.))
-                            .px(px(24.))
-                            .pt(px(20.))
-                            .pb(px(24.))
-                            .child(self.render_header())
-                            .child(self.render_page(window, cx)),
+                            .gap(px(22.))
+                            .px(px(28.))
+                            .pt(px(22.))
+                            .pb(px(36.))
+                            .child(page),
                     ),
+                ),
             );
         div().relative().size_full().child(content).children(editor)
     }
@@ -3920,15 +3937,14 @@ fn open_settings_window_at(
     initial_page: SettingsPage,
     cx: &mut App,
 ) -> Result<(), String> {
-    let options = WindowOptions {
-        titlebar: Some(TitlebarOptions {
-            title: Some("Kite 设置".into()),
-            ..Default::default()
-        }),
-        window_bounds: Some(WindowBounds::centered(size(px(960.), px(650.)), cx)),
-        window_min_size: Some(size(px(760.), px(560.))),
-        ..Default::default()
-    };
+    let mut options = TitleBar::window_options();
+    options.titlebar = Some(TitlebarOptions {
+        title: Some("Kite 设置".into()),
+        ..TitleBar::title_bar_options()
+    });
+    options.window_bounds = Some(WindowBounds::centered(size(px(960.), px(650.)), cx));
+    options.window_min_size = Some(size(px(760.), px(560.)));
+    options.window_background = WindowBackgroundAppearance::Blurred;
     gpui_kit::open_window(options, cx, move |window, cx| {
         cx.new(|cx| SettingsWindow::new(main_app.clone(), initial_page, window, cx))
     })
