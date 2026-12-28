@@ -1619,7 +1619,7 @@ impl AgentPanel {
                 Button::new("agent-show-preview")
                     .ghost()
                     .compact()
-                    .icon(IconName::PanelRight)
+                    .icon(crate::kite_toolbar_icons::sidebar_right())
                     .tooltip("切换回文件预览")
                     .accessibility_label("切换回文件预览")
                     .on_click(cx.listener(|this, _, _, cx| this.show_preview(cx))),

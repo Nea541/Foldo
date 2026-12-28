@@ -66,6 +66,8 @@ mod global_search_window;
 #[cfg(any(windows, feature = "gpui-preview"))]
 mod gpui_theme;
 #[cfg(any(windows, feature = "gpui-preview"))]
+mod kite_toolbar_icons;
+#[cfg(any(windows, feature = "gpui-preview"))]
 mod mindmap_import_window;
 #[cfg(any(windows, feature = "gpui-preview"))]
 mod mindmap_window;

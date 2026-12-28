@@ -464,32 +464,15 @@ fn build_plan(target: &ContextMenuTarget, policy: ContextMenuPolicy) -> MenuPlan
 }
 
 fn popup_icon(icon_key: &str) -> Option<IconName> {
-    Some(match icon_key {
-        "refresh" => IconName::RotateCw,
-        "open" | "reveal" => IconName::FolderOpen,
-        "open-with" | "open-in" | "compare-with" => IconName::AppWindow,
-        "quick-look" => IconName::Eye,
-        "copy" => IconName::Copy,
-        "cut" => IconName::Scissors,
-        "copy-to" => IconName::FolderInput,
-        "copy-path" => IconName::Link,
-        "paste" => IconName::ClipboardPaste,
-        "new-folder" => IconName::FolderPlus,
-        "new-file" => IconName::FilePlus,
-        "favorite" => IconName::StarPlus,
-        "rename" => IconName::Pencil,
-        "trash" => IconName::Trash,
-        "archive" | "extract" => IconName::FileArchive,
-        "agent" => IconName::Sparkles,
-        "vcs" => IconName::GitBranch,
-        "system" | "properties" => IconName::Info,
-        "share" => IconName::Share2,
-        "editor" => IconName::FileText,
-        "mindmap" => IconName::Network,
-        "file-actions" => IconName::FolderCog,
-        "settings" => IconName::Settings,
-        _ => return None,
-    })
+    // Apple HIG treats menus as text-first controls. Keep routine clipboard,
+    // selection, and navigation commands icon-free, and reserve icons for the
+    // few high-signal actions: open, inspect, and destructive removal.
+    match icon_key {
+        "open" => Some(IconName::FolderOpen),
+        "properties" => Some(IconName::Info),
+        "trash" => Some(IconName::Trash),
+        _ => None,
+    }
 }
 
 fn gpui_action_visible(action: &ResolvedAction) -> bool {

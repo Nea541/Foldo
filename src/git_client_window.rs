@@ -1658,11 +1658,9 @@ impl GitClientWindow {
                         Button::new("git-client-console")
                             .ghost()
                             .compact()
-                            .icon(if self.console_expanded {
-                                IconName::PanelBottomOpen
-                            } else {
-                                IconName::PanelBottomClose
-                            })
+                            .icon(crate::kite_toolbar_icons::vertical_split(
+                                self.console_expanded,
+                            ))
                             .tooltip("显示或隐藏控制台 (Ctrl+J)")
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.console_expanded = !this.console_expanded;
@@ -2741,7 +2739,7 @@ impl GitClientWindow {
                         theme.border.opacity(0.0)
                     })
                     .child(
-                        Icon::new(IconName::PanelBottomOpen)
+                        Icon::new(crate::kite_toolbar_icons::vertical_split(true))
                             .size_3p5()
                             .text_color(theme.muted_foreground),
                     )

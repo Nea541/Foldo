@@ -6860,7 +6860,7 @@ impl KiteApp {
             .ghost()
             .compact()
             .when(minimal, |this| this.size(px(26.)))
-            .icon(IconName::FolderOpen);
+            .icon(crate::kite_toolbar_icons::open_folder());
         if show_open_label {
             open_menu = open_menu.label("打开");
         }
@@ -6874,7 +6874,7 @@ impl KiteApp {
                     .separator()
                     .item(
                         PopupMenuItem::new("打开 Documents 窗口…")
-                            .icon(IconName::FileText)
+                            .icon(crate::kite_toolbar_icons::document())
                             .action(Box::new(OpenWorkbenchDocument)),
                     )
                     .item(
@@ -6884,7 +6884,7 @@ impl KiteApp {
                     )
                     .item(
                         PopupMenuItem::new("在编辑器中打开")
-                            .icon(IconName::FileText)
+                            .icon(crate::kite_toolbar_icons::document())
                             .action(Box::new(OpenWorkspaceEditor)),
                     )
                     .item(
@@ -6895,12 +6895,12 @@ impl KiteApp {
                     .separator()
                     .item(
                         PopupMenuItem::new("打开 Git 客户端")
-                            .icon(IconName::GitBranch)
+                            .icon(crate::kite_toolbar_icons::git_branch())
                             .action(Box::new(OpenGitClient)),
                     )
                     .item(
                         PopupMenuItem::new("分支与标签…")
-                            .icon(IconName::GitBranch)
+                            .icon(crate::kite_toolbar_icons::git_branch())
                             .disabled(!git_available)
                             .action(Box::new(OpenGitBranches)),
                     )
@@ -6929,7 +6929,7 @@ impl KiteApp {
                     .ghost()
                     .compact()
                     .when(minimal, |this| this.size(px(26.)))
-                    .icon(IconName::GitBranch)
+                    .icon(crate::kite_toolbar_icons::git_branch())
                     .tooltip(if git_available {
                         "Git 客户端"
                     } else {
@@ -6946,7 +6946,7 @@ impl KiteApp {
                     .ghost()
                     .compact()
                     .when(minimal, |this| this.size(px(26.)))
-                    .icon(IconName::FileText)
+                    .icon(crate::kite_toolbar_icons::document())
                     .tooltip("Documents")
                     .accessibility_label("Documents")
                     .on_click(cx.listener(Self::open_documents_window_from_toolbar)),
@@ -6956,7 +6956,7 @@ impl KiteApp {
                     .ghost()
                     .compact()
                     .when(minimal, |this| this.size(px(26.)))
-                    .icon(IconName::Sparkles)
+                    .icon(crate::kite_toolbar_icons::agent_sparkles())
                     .tooltip("Agent")
                     .accessibility_label("Agent")
                     .on_click(cx.listener(Self::open_agent_window_from_toolbar)),
@@ -6975,11 +6975,7 @@ impl KiteApp {
                     Button::new("favorite-current-directory")
                         .ghost()
                         .compact()
-                        .icon(if current_favorite {
-                            IconName::StarMinus
-                        } else {
-                            IconName::StarPlus
-                        })
+                        .icon(crate::kite_toolbar_icons::favorite(current_favorite))
                         .tooltip(if current_favorite {
                             "取消收藏当前文件夹"
                         } else {
@@ -6996,11 +6992,7 @@ impl KiteApp {
                     .ghost()
                     .compact()
                     .when(minimal, |this| this.size(px(26.)))
-                    .icon(if preview_visible {
-                        IconName::PanelRightClose
-                    } else {
-                        IconName::PanelRightOpen
-                    })
+                    .icon(crate::kite_toolbar_icons::sidebar_right())
                     .tooltip(if preview_visible {
                         "隐藏检查器"
                     } else {
@@ -7019,11 +7011,7 @@ impl KiteApp {
                     Button::new("toggle-vertical-split")
                         .ghost()
                         .compact()
-                        .icon(if split_active {
-                            IconName::PanelBottomClose
-                        } else {
-                            IconName::PanelBottomOpen
-                        })
+                        .icon(crate::kite_toolbar_icons::vertical_split(split_active))
                         .tooltip(if split_active {
                             "关闭上下分栏"
                         } else {
@@ -7049,7 +7037,7 @@ impl KiteApp {
                         .ghost()
                         .compact()
                         .when(minimal, |this| this.size(px(26.)))
-                        .icon(IconName::Inbox)
+                        .icon(crate::kite_toolbar_icons::tray(staging_shelf_visible))
                         .tooltip(if staging_shelf_visible {
                             "隐藏暂存栏"
                         } else {
@@ -7132,11 +7120,7 @@ impl KiteApp {
                         } else {
                             "收藏当前文件夹"
                         })
-                        .icon(if current_favorite {
-                            IconName::StarMinus
-                        } else {
-                            IconName::StarPlus
-                        })
+                        .icon(crate::kite_toolbar_icons::favorite(current_favorite))
                         .on_click(move |_, _, cx| {
                             favorite_app.update(cx, |this, cx| this.toggle_current_favorite(cx));
                         }),
@@ -7147,11 +7131,7 @@ impl KiteApp {
                         } else {
                             "显示检查器"
                         })
-                        .icon(if preview_visible {
-                            IconName::PanelRightClose
-                        } else {
-                            IconName::PanelRightOpen
-                        })
+                        .icon(crate::kite_toolbar_icons::sidebar_right())
                         .on_click(move |_, _, cx| {
                             preview_app.update(cx, |this, cx| this.toggle_preview(cx));
                         }),
@@ -7164,11 +7144,7 @@ impl KiteApp {
                             } else {
                                 "上下分栏"
                             })
-                            .icon(if split_active {
-                                IconName::PanelBottomClose
-                            } else {
-                                IconName::PanelBottomOpen
-                            })
+                            .icon(crate::kite_toolbar_icons::vertical_split(split_active))
                             .on_click(move |_, _, cx| {
                                 split_app.update(cx, |this, cx| {
                                     this.request_tab(TabRequest::ToggleVerticalSplit, cx);
@@ -7181,7 +7157,7 @@ impl KiteApp {
                             } else {
                                 "显示暂存栏"
                             })
-                            .icon(IconName::Inbox)
+                            .icon(crate::kite_toolbar_icons::tray(staging_shelf_visible))
                             .on_click(move |_, _, cx| {
                                 staging_app.update(cx, |this, cx| {
                                     this.request_tab(TabRequest::ToggleStagingShelf, cx);
@@ -8116,7 +8092,7 @@ impl KiteApp {
                         Button::new("sidebar-collapse")
                             .ghost()
                             .compact()
-                            .icon(IconName::PanelLeftClose)
+                            .icon(crate::kite_toolbar_icons::sidebar_left())
                             .tooltip("隐藏侧边栏")
                             .accessibility_label("隐藏侧边栏")
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -9347,11 +9323,11 @@ impl KiteApp {
                                     .item(
                                         PopupMenuItem::new(open_label)
                                             .icon(if is_directory {
-                                                IconName::FolderOpen
+                                                crate::kite_toolbar_icons::open_folder()
                                             } else if editor_preview {
-                                                IconName::FilePen
+                                                Icon::new(IconName::FilePen)
                                             } else {
-                                                IconName::Maximize2
+                                                Icon::new(IconName::Maximize2)
                                             })
                                             .on_click(move |_, window, cx| {
                                                 let entry = preview_window_entry.clone();
@@ -9844,13 +9820,15 @@ impl KiteApp {
                         "显示详细信息"
                     })
                     .toggled(details_visible)
-                    .child(Icon::new(IconName::Grid2x2).size(px(11.)).text_color(
-                        if details_visible && focused {
-                            primary
-                        } else {
-                            muted
-                        },
-                    ))
+                    .child(
+                        Icon::new(crate::kite_toolbar_icons::grid_2x2())
+                            .size(px(12.))
+                            .text_color(if details_visible && focused {
+                                primary
+                            } else {
+                                muted
+                            }),
+                    )
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_column_details(cx)),
                     ),
@@ -9867,8 +9845,8 @@ impl KiteApp {
                     .tooltip("分栏显示规则")
                     .accessibility_label("分栏显示规则")
                     .child(
-                        Icon::new(IconName::SlidersHorizontal)
-                            .size(px(11.))
+                        Icon::new(crate::kite_toolbar_icons::sliders_horizontal())
+                            .size(px(12.))
                             .text_color(muted),
                     )
                     .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, cx| {
@@ -13267,7 +13245,7 @@ fn build_column_control_menu(
             },
         )
         .submenu_with_icon(
-            Some(Icon::new(IconName::Grid2x2).size_4()),
+            Some(Icon::new(crate::kite_toolbar_icons::grid_2x2()).size_4()),
             "列与布局",
             window,
             cx,
@@ -13763,7 +13741,7 @@ impl KiteApp {
                                         Button::new("status-git")
                                             .ghost()
                                             .compact()
-                                            .icon(IconName::GitBranch)
+                                            .icon(crate::kite_toolbar_icons::git_branch())
                                             .label("Git")
                                             .tooltip("打开 Git 客户端")
                                             .h(px(20.))

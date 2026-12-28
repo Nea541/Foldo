@@ -1307,7 +1307,11 @@ impl KiteWindow {
             .items_center()
             .border_b_1()
             .border_color(hairline)
-            .child(Icon::new(IconName::Inbox).size(px(13.)).text_color(muted))
+            .child(
+                Icon::new(crate::kite_toolbar_icons::tray(false))
+                    .size(px(13.))
+                    .text_color(muted),
+            )
             .child(
                 div()
                     .text_size(px(11.5))
@@ -1348,9 +1352,9 @@ impl KiteWindow {
                     .compact()
                     .size(px(24.))
                     .p_0()
-                    .icon(IconName::X)
-                    .tooltip("隐藏暂存栏")
-                    .accessibility_label("隐藏暂存栏")
+                    .icon(IconName::ChevronLeft)
+                    .tooltip("收起暂存栏")
+                    .accessibility_label("收起暂存栏")
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_staging_shelf(cx)),
                     ),
@@ -1366,7 +1370,7 @@ impl KiteWindow {
                 .gap(px(8.))
                 .px(px(18.))
                 .child(
-                    Icon::new(IconName::Inbox)
+                    Icon::new(crate::kite_toolbar_icons::tray(false))
                         .size(px(24.))
                         .text_color(muted.opacity(0.62)),
                 )
@@ -2476,7 +2480,7 @@ impl KiteWindow {
                 Button::new("sidebar-reveal")
                     .ghost()
                     .compact()
-                    .icon(IconName::PanelLeftOpen)
+                    .icon(crate::kite_toolbar_icons::sidebar_left())
                     .tooltip("显示侧边栏")
                     .accessibility_label("显示侧边栏")
                     .occlude()

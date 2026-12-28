@@ -3781,7 +3781,7 @@ impl MindmapWindow {
                 Button::new("mindmap-inspector")
                     .ghost()
                     .compact()
-                    .icon(IconName::PanelRightOpen)
+                    .icon(crate::kite_toolbar_icons::sidebar_right())
                     .tooltip("显示或隐藏检查器 Ctrl+Alt+F")
                     .selected(self.show_inspector)
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
