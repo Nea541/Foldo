@@ -28,6 +28,7 @@ This release includes the icon polish that landed after v0.6.107: custom toolbar
 - `cargo xwin clippy --locked --offline --target x86_64-pc-windows-msvc --features windows-ui --bin kite-explorer -- -D warnings` passed.
 - `cargo test --locked --offline --lib` passed: 654 passed, 11 ignored.
 - `bash apps/macos/verify.sh` passed, including Core tests, Clippy, all macOS smoke tests, and the arm64 release build.
+- `python3 .github/scripts/check-privacy.py` passed with the reviewed toolbar icon assets allowlisted.
 - `python3 .github/scripts/check-ui-boundary.py` passed.
 - Local GPUI QA verified the custom toolbar, staging tray, and file/folder icon rendering on macOS.
 - macOS release app built for arm64; `Info.plist` reports 0.6.108 and `codesign --verify --deep --strict` passed.
@@ -42,7 +43,7 @@ This release includes the icon polish that landed after v0.6.107: custom toolbar
 
 ## Known limitations
 
-- The formal release-readiness business-debt gate remains blocked by the repository's tracked capability rows; the UI capability-boundary gate passes.
+- The repository's pre-existing release-readiness business-debt gates remain blocked by 7 capability contract rows and 113 UI business fingerprints; v0.6.108 does not add or change those tracked exceptions.
 - The macOS archive is ad-hoc signed; Gatekeeper acceptance still requires verification on target hardware.
 - The GPUI local test binary may still hit the known rustc/Gpui macro limit; production macOS/Windows binaries, Core tests, and Windows CI cover the shipped artifacts.
 

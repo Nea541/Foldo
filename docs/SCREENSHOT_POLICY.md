@@ -38,6 +38,7 @@ Kite 仓库不保存真实本机数据截图。
 
 - 仓库默认忽略 `docs/screenshots/` 和图片文件。
 - `assets/kite-icon-master.png`、`assets/kite-icon-preview.png` 和图标文件是允许的产品图片。
+- `assets/toolbar-icons/*.svg` 是人工绘制的产品工具栏图标，不是截图；新增或修改后仍须逐一加入隐私检查允许列表。
 - `docs/images/kite-product-preview-sidebar.png` 是允许的公开产品预览图。
 - 审查后的公开图片必须加入隐私检查允许列表。
 - 截图源文件和中间截图只放本机临时目录，不提交。
