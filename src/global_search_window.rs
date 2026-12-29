@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
@@ -11,6 +11,7 @@ use crate::actions::{
     SetGlobalSearchScopeNetworkVolumes, SetGlobalSearchTimeAny, SetGlobalSearchTimeLast7Days,
     SetGlobalSearchTimeLast24Hours, SetGlobalSearchTimeLast30Days,
 };
+use crate::file_icons::FileIcon;
 use crate::windows_capability_ui::{
     ContentFileMatch, ContentSearchResults, SearchFileEntry, SearchFilters, SearchKindFilter,
     SearchNameResults, SearchTimeFilter, cancel_search as cancel_core_search, search_content,
@@ -684,7 +685,6 @@ impl GlobalSearchWindow {
                     .parent()
                     .map(|parent| parent.display().to_string())
                     .unwrap_or_else(|| entry.path.display().to_string());
-                let icon = content_file_icon(&entry.path);
                 let metadata = format!(
                     "{} · {} · {}",
                     entry.type_label(),
@@ -716,11 +716,7 @@ impl GlobalSearchWindow {
                                 this.open_path(path.clone(), window, cx);
                             }
                         }))
-                        .child(
-                            Icon::new(icon)
-                                .size_4()
-                                .text_color(cx.theme().muted_foreground),
-                        )
+                        .child(FileIcon::path(&entry.path, entry.is_dir, 18., cx))
                         .child(
                             v_flex()
                                 .flex_1()
@@ -943,11 +939,7 @@ impl GlobalSearchWindow {
                     this.open_path(path.clone(), window, cx);
                 }
             }))
-            .child(
-                Icon::new(content_file_icon(&file.path))
-                    .size_4()
-                    .text_color(cx.theme().muted_foreground),
-            )
+            .child(FileIcon::path(&file.path, false, 18., cx))
             .child(
                 v_flex()
                     .flex_1()
@@ -1253,24 +1245,6 @@ fn content_highlight_range(
         .map(|(index, _)| index)
         .unwrap_or(text.len());
     Some(start..end)
-}
-
-fn content_file_icon(path: &Path) -> IconName {
-    let extension = path
-        .extension()
-        .map(|value| value.to_string_lossy().to_lowercase())
-        .unwrap_or_default();
-    match extension.as_str() {
-        "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "bmp" | "ico" => IconName::FileImage,
-        "mp3" | "wav" | "flac" | "aac" | "ogg" => IconName::FileMusic,
-        "mp4" | "mkv" | "mov" | "avi" | "webm" => IconName::FileVideoCamera,
-        "zip" | "7z" | "rar" | "tar" | "gz" => IconName::FileArchive,
-        "rs" | "py" | "js" | "ts" | "tsx" | "jsx" | "html" | "css" | "c" | "cpp" | "h" | "cs"
-        | "java" | "go" | "kt" => IconName::FileCode,
-        "txt" | "md" | "log" | "ini" | "toml" | "yaml" | "yml" | "json" | "pdf" | "doc"
-        | "docx" | "xls" | "xlsx" | "ppt" | "pptx" => IconName::FileText,
-        _ => IconName::File,
-    }
 }
 
 fn compose_scope_menu_label(label: &str, detail: &str, disabled_reason: Option<&str>) -> String {

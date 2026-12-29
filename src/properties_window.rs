@@ -21,7 +21,8 @@ use crate::directory_properties::{
     self as directory, ResourceCategory, ResourceNode, TreemapLayoutMode, TreemapNavigation,
     TreemapRect,
 };
-use crate::table::{FileIconKind, icon_color_for_kind, icon_kind_for_path};
+use crate::file_icons::FileIcon;
+use crate::table::{FileIconKind, icon_kind_for_path};
 use crate::windows_capability_ui::{
     self as capability, StorageVolume, VolumeKind, format_size_label, paths_equal,
 };
@@ -291,7 +292,6 @@ impl PropertiesWindow {
     fn render_header(&self, cx: &App) -> AnyElement {
         let foreground = cx.theme().foreground;
         let muted = cx.theme().muted_foreground;
-        let icon_color = icon_color_for_kind(self.data.icon_kind, cx);
         let subtitle = if self.data.exists {
             self.data.kind_label
         } else {
@@ -311,11 +311,12 @@ impl PropertiesWindow {
                     .bg(crate::gpui_theme::glass_surface(cx, false))
                     .border_1()
                     .border_color(crate::gpui_theme::glass_border(cx))
-                    .child(
-                        Icon::new(self.data.icon_kind)
-                            .size(px(38.))
-                            .text_color(icon_color),
-                    ),
+                    .child(FileIcon::with_kind(
+                        &self.data.path,
+                        self.data.icon_kind,
+                        40.,
+                        cx,
+                    )),
             )
             .child(
                 v_flex()

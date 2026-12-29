@@ -46,6 +46,8 @@ mod file_clipboard;
 #[path = "file_clipboard_preview.rs"]
 mod file_clipboard;
 #[cfg(any(windows, feature = "gpui-preview"))]
+mod file_icons;
+#[cfg(any(windows, feature = "gpui-preview"))]
 mod file_operation_window;
 #[cfg(any(windows, feature = "gpui-preview"))]
 mod git_branches_window;

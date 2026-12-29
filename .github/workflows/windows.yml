@@ -98,6 +98,9 @@ jobs:
       - name: Test Mindmap performance acceptance contract
         run: python tests/mindmap_ui_perf_contract_test.py
 
+      - name: Test file icon selection and Windows Shell extraction
+        run: cargo test --locked --test file_icons
+
       - name: Run updater tests
         run: cargo test --locked --lib updater::tests -- --test-threads=1
 

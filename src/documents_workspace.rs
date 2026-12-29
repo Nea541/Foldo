@@ -6,6 +6,7 @@ use std::sync::Arc;
 use crate::actions::{
     CloseTab, NewDocument, NextTab, OpenWorkbenchDocument, PreviousTab, SaveEditorAs,
 };
+use crate::file_icons::FileIcon;
 use crate::mindmap_window::{
     MindmapDocumentEvent, MindmapWindow, create_new_mindmap_file, ensure_xmind_extension,
 };
@@ -1989,15 +1990,6 @@ impl DocumentsWindow {
                 let selected = active_path
                     .as_deref()
                     .is_some_and(|path| document_paths_equal(path, &row.entry.path));
-                let icon = if is_dir {
-                    if expanded {
-                        IconName::FolderOpen
-                    } else {
-                        IconName::Folder
-                    }
-                } else {
-                    document_file_icon(&row.entry)
-                };
                 let path = row.entry.path.clone();
                 let click_path = path.clone();
                 h_flex()
@@ -2044,7 +2036,7 @@ impl DocumentsWindow {
                                 )
                             }),
                     )
-                    .child(Icon::new(icon).size(px(14.)).text_color(muted))
+                    .child(FileIcon::entry(&row.entry, 16., cx))
                     .child(
                         div()
                             .min_w_0()
@@ -2282,24 +2274,6 @@ fn documents_root_name(root: &Path) -> String {
         .map(|name| name.to_string_lossy().into_owned())
         .filter(|name| !name.is_empty())
         .unwrap_or_else(|| root.display().to_string())
-}
-
-fn document_file_icon(entry: &FileEntry) -> IconName {
-    if entry.is_dir() {
-        return IconName::Folder;
-    }
-    match entry.extension.to_ascii_lowercase().as_str() {
-        "md" | "markdown" | "mdx" | "mk" | "txt" | "rtf" | "pdf" | "doc" | "docx" => {
-            IconName::FileText
-        }
-        "rs" | "swift" | "js" | "jsx" | "ts" | "tsx" | "py" | "go" | "java" | "c" | "h" | "cpp"
-        | "hpp" | "sh" | "zsh" | "toml" | "yaml" | "yml" | "json" => IconName::FileCode,
-        "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "heic" | "bmp" => IconName::FileImage,
-        "mp4" | "m4v" | "mov" | "avi" | "mkv" | "webm" | "wmv" | "flv" | "mpg" | "mpeg" | "3gp" => {
-            IconName::FileVideoCamera
-        }
-        _ => IconName::File,
-    }
 }
 
 fn normalize_save_as_path(original: &Path, selected: PathBuf, provider_id: &str) -> PathBuf {

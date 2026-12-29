@@ -15,10 +15,11 @@ use crate::app::{AppLaunchTarget, KiteApp, SharedClipboard, TabRequest};
 use crate::documents_workspace::{
     DocumentsWorkspace, DocumentsWorkspaceEvent, is_documents_workspace_path, open_documents_window,
 };
+use crate::file_icons::FileIcon;
 use crate::file_operation_window;
 use crate::git_workspace::GitWorkspace;
 use crate::mindmap_window::{is_xmind_path, open_mindmap_window};
-use crate::table::{FileIconKind, icon_color_for_kind};
+use crate::table::FileIconKind;
 use crate::windows_capability_ui::{
     self as session, FileEntry, GitClientWindowState as GitClientWindowSessionDto,
     SessionState as SessionStateDto, SessionTab as SessionTabDto, WORKBENCH_TAB_DOCUMENTS,
@@ -1413,11 +1414,7 @@ impl KiteWindow {
                         .items_center()
                         .rounded(px(8.))
                         .hover(move |style| style.bg(hover))
-                        .child(
-                            Icon::new(item.icon_kind)
-                                .size(px(15.))
-                                .text_color(icon_color_for_kind(item.icon_kind, cx)),
-                        )
+                        .child(FileIcon::with_kind(&item.path, item.icon_kind, 16., cx))
                         .child(
                             v_flex()
                                 .flex_1()

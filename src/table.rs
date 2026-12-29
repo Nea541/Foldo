@@ -7,6 +7,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, StyledExt as _, h_flex, v_flex
 use gpui_kit::*;
 
 use crate::context_menu::{ContextMenuCapabilities, ContextMenuTarget, render_context_menu};
+use crate::file_icons::FileIcon;
 use crate::windows_capability_ui as ui_preferences;
 use crate::windows_capability_ui::{
     FileEntry, FileVcsStatus as VcsStatus, SortKey, SortSpec, sort_entries_if_needed, worse_status,
@@ -326,11 +327,7 @@ impl TableDelegate for FileTableDelegate {
                                 .flex_shrink_0()
                                 .items_center()
                                 .justify_center()
-                                .child(
-                                    Icon::new(FileIconKind::for_entry(entry))
-                                        .size(px(24.))
-                                        .text_color(icon_color(entry, cx)),
-                                )
+                                .child(FileIcon::entry(entry, 22., cx))
                                 .when_some(icon_status, |this, status| {
                                     this.child(vcs_icon_badge(status, icon_status_is_svn, cx))
                                 }),
@@ -443,6 +440,7 @@ const PRESENTATION_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-
 const MARKDOWN_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-markdown.svg");
 const MINDMAP_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-mindmap.svg");
 const EXECUTABLE_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-executable.svg");
+const SHORTCUT_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-shortcut.svg");
 const CONFIG_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-config.svg");
 const FONT_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-font.svg");
 const DATABASE_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-database.svg");
@@ -468,6 +466,7 @@ pub(crate) enum FileIconKind {
     Markdown,
     Mindmap,
     Executable,
+    Shortcut,
     Config,
     Font,
     Database,
@@ -482,8 +481,31 @@ impl FileIconKind {
         if entry.is_dir() {
             Self::Folder
         } else {
-            Self::for_extension(&entry.extension)
+            Self::for_file(&entry.path, &entry.extension)
         }
+    }
+
+    fn for_file(path: &Path, extension: &str) -> Self {
+        let name = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
+        if name.starts_with('.') || extension.is_empty() {
+            let name = name.to_ascii_lowercase();
+            match name.as_str() {
+                ".gitignore" | ".gitattributes" | ".gitmodules" | ".editorconfig" | ".npmrc"
+                | ".dockerignore" | ".env" | ".prettierrc" | ".eslintrc" => return Self::Config,
+                "makefile" | "dockerfile" | "rakefile" | "justfile" | "jenkinsfile" => {
+                    return Self::Code;
+                }
+                "license" | "copying" | "changelog" | "authors" => return Self::Text,
+                _ => {}
+            }
+            if name.starts_with(".env.") {
+                return Self::Config;
+            }
+        }
+        Self::for_extension(extension)
     }
 
     fn for_extension(extension: &str) -> Self {
@@ -501,8 +523,8 @@ impl FileIconKind {
             | "css" | "scss" | "sass" | "less" | "c" | "cpp" | "cc" | "h" | "hpp" | "cs"
             | "java" | "go" | "kt" | "sh" | "bash" | "zsh" | "ps1" | "bat" | "cmd" | "swift"
             | "rb" | "php" | "lua" | "r" | "dart" | "vue" | "svelte" | "xml" => Self::Code,
-            "json" | "jsonc" | "toml" | "yaml" | "yml" | "ini" | "cfg" | "conf" | "env"
-            | "properties" | "plist" | "prefs" | "reg" => Self::Config,
+            "lock" | "json5" | "json" | "jsonc" | "toml" | "yaml" | "yml" | "ini" | "cfg"
+            | "conf" | "env" | "properties" | "plist" | "prefs" | "reg" => Self::Config,
             "pdf" => Self::Pdf,
             "doc" | "docx" | "odt" | "rtf" | "pages" | "wps" | "epub" | "mobi" | "azw3" => {
                 Self::Document
@@ -514,7 +536,8 @@ impl FileIconKind {
             "md" | "markdown" | "mdx" | "mdown" | "mkd" => Self::Markdown,
             "xmind" | "mm" | "freemind" | "opml" | "opmlm" | "mmp" | "xmindzen" => Self::Mindmap,
             "exe" | "msi" | "dll" | "so" | "dylib" | "bin" | "pkg" | "appimage" | "deb" | "rpm"
-            | "app" => Self::Executable,
+            | "app" | "com" | "msix" | "appx" | "msixbundle" | "appxbundle" => Self::Executable,
+            "lnk" | "url" | "appref-ms" | "webloc" | "desktop" => Self::Shortcut,
             "ttf" | "otf" | "ttc" | "woff" | "woff2" | "eot" | "fon" | "pfb" | "pfa" => Self::Font,
             "db" | "db3" | "sqlite" | "sqlite3" | "mdb" | "accdb" | "dbf" | "realm" | "sql" => {
                 Self::Database
@@ -534,7 +557,7 @@ impl FileIconKind {
         }
     }
 
-    fn svg(self) -> &'static [u8] {
+    pub(crate) fn svg(self) -> &'static [u8] {
         match self {
             Self::Folder => FOLDER_ICON,
             Self::GenericFile => GENERIC_FILE_ICON,
@@ -551,6 +574,7 @@ impl FileIconKind {
             Self::Markdown => MARKDOWN_FILE_ICON,
             Self::Mindmap => MINDMAP_FILE_ICON,
             Self::Executable => EXECUTABLE_FILE_ICON,
+            Self::Shortcut => SHORTCUT_FILE_ICON,
             Self::Config => CONFIG_FILE_ICON,
             Self::Font => FONT_FILE_ICON,
             Self::Database => DATABASE_FILE_ICON,
@@ -568,10 +592,6 @@ impl From<FileIconKind> for Icon {
     }
 }
 
-pub(crate) fn entry_icon_kind(entry: &FileEntry) -> FileIconKind {
-    FileIconKind::for_entry(entry)
-}
-
 pub(crate) fn icon_kind_for_path(path: &Path, is_dir: bool) -> FileIconKind {
     if is_dir {
         return FileIconKind::Folder;
@@ -581,7 +601,7 @@ pub(crate) fn icon_kind_for_path(path: &Path, is_dir: bool) -> FileIconKind {
         .and_then(|extension| extension.to_str())
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
-    FileIconKind::for_extension(&extension)
+    FileIconKind::for_file(path, &extension)
 }
 
 pub(crate) fn folder_icon_color(cx: &App) -> Hsla {
@@ -608,6 +628,7 @@ pub(crate) fn icon_color_for_kind(kind: FileIconKind, cx: &App) -> Hsla {
             FileIconKind::Markdown => rgb(0xb49aff).into(),
             FileIconKind::Mindmap => rgb(0x50c8e8).into(),
             FileIconKind::Executable => rgb(0xc59bff).into(),
+            FileIconKind::Shortcut => rgb(0x85baff).into(),
             FileIconKind::Config => rgb(0x8ea7c7).into(),
             FileIconKind::Font => rgb(0xf28ad0).into(),
             FileIconKind::Database => rgb(0x52c7d6).into(),
@@ -633,6 +654,7 @@ pub(crate) fn icon_color_for_kind(kind: FileIconKind, cx: &App) -> Hsla {
             FileIconKind::Markdown => rgb(0x6d4ae0).into(),
             FileIconKind::Mindmap => rgb(0x0891b2).into(),
             FileIconKind::Executable => rgb(0x7c3aed).into(),
+            FileIconKind::Shortcut => rgb(0x326ad1).into(),
             FileIconKind::Config => rgb(0x4f6b8a).into(),
             FileIconKind::Font => rgb(0xb83b93).into(),
             FileIconKind::Database => rgb(0x0b7a8c).into(),
@@ -643,10 +665,6 @@ pub(crate) fn icon_color_for_kind(kind: FileIconKind, cx: &App) -> Hsla {
             FileIconKind::GenericFile => unreachable!(),
         }
     }
-}
-
-pub(crate) fn icon_color(entry: &FileEntry, cx: &App) -> Hsla {
-    icon_color_for_kind(FileIconKind::for_entry(entry), cx)
 }
 
 pub(crate) fn vcs_icon_badge(status: VcsStatus, is_svn: bool, cx: &App) -> AnyElement {
@@ -745,6 +763,25 @@ mod tests {
     }
 
     #[test]
+    fn special_names_keep_their_file_meaning() {
+        for (name, kind) in [
+            (".gitignore", FileIconKind::Config),
+            (".env.local", FileIconKind::Config),
+            ("Dockerfile", FileIconKind::Code),
+            ("Makefile", FileIconKind::Code),
+            ("LICENSE", FileIconKind::Text),
+            ("APP.MSIX", FileIconKind::Executable),
+            ("Kite.LNK", FileIconKind::Shortcut),
+        ] {
+            assert_eq!(super::icon_kind_for_path(Path::new(name), false), kind);
+            assert_eq!(
+                super::icon_kind_for_path(Path::new(name), true),
+                FileIconKind::Folder
+            );
+        }
+    }
+
+    #[test]
     fn column_icon_kinds_use_distinct_artwork() {
         let kinds = [
             FileIconKind::Folder,
@@ -762,6 +799,7 @@ mod tests {
             FileIconKind::Markdown,
             FileIconKind::Mindmap,
             FileIconKind::Executable,
+            FileIconKind::Shortcut,
             FileIconKind::Config,
             FileIconKind::Font,
             FileIconKind::Database,
