@@ -29,9 +29,9 @@ pub(crate) use open_with_windows as open_with;
 #[cfg(not(target_os = "windows"))]
 pub(crate) use preview::open_with;
 #[cfg(not(target_os = "windows"))]
-pub(crate) use preview::{request_open_with_dialog, request_system_menu, show_properties};
+pub(crate) use preview::{request_open_with_dialog, request_system_menu};
 #[cfg(target_os = "windows")]
-pub(crate) use windows::{request_open_with_dialog, request_system_menu, show_properties};
+pub(crate) use windows::{request_open_with_dialog, request_system_menu};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ContextMenuPolicy {
@@ -357,10 +357,12 @@ impl ContextMenuTarget {
             load_vcs_menu_snapshot(&vcs_paths, &self.working_directory)
         };
         let primary_path = paths.first().unwrap_or(&self.path);
-        let mindmap_available = paths.len() == 1
-            && !self.is_shell_namespace
-            && !self.is_dir
-            && is_xmind_path(primary_path);
+        let single_regular_file =
+            paths.len() == 1 && !self.is_shell_namespace && !self.is_dir && !primary_path.is_dir();
+        let preview_available = single_regular_file;
+        let documents_available = single_regular_file
+            && crate::documents_workspace::is_documents_workspace_path(primary_path);
+        let mindmap_available = single_regular_file && is_xmind_path(primary_path);
         let mindmap_import_available = paths.len() == 1
             && !self.is_shell_namespace
             && !self.is_dir
@@ -390,11 +392,11 @@ impl ContextMenuTarget {
                 git_available: self.git_available || vcs_menu.git_available,
                 svn_available: self.svn_available || vcs_menu.svn_available,
                 agent_available: self.agent_available,
-                quick_look_available: false,
+                quick_look_available: preview_available,
                 reveal_available: self.supports_reveal,
                 share_available: self.supports_share,
                 properties_available: self.supports_properties,
-                text_editor_available: false,
+                text_editor_available: documents_available,
                 mindmap_available,
                 mindmap_import_available,
                 is_shell_namespace: self.is_shell_namespace,

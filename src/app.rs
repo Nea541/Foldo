@@ -14,7 +14,7 @@ use crate::archive_progress_window;
 use crate::capture_window;
 use crate::context_menu::{
     ContextMenuCapabilities, ContextMenuTarget, open_with, render_context_menu,
-    request_open_with_dialog, request_system_menu, show_properties,
+    request_open_with_dialog, request_system_menu,
 };
 use crate::diff_viewer_window;
 use crate::file_clipboard::{self, ClipboardMode, FileClipboard};
@@ -25,7 +25,7 @@ use crate::global_search_window;
 use crate::mindmap_actions::MindmapToggleTodo;
 use crate::mindmap_import_window;
 use crate::preview_window::{
-    open_preview_window as open_preview_window_host, preview_render_image,
+    file_entry_for_path, open_preview_window as open_preview_window_host, preview_render_image,
     should_open_in_preview_window,
 };
 use crate::settings_window;
@@ -4003,19 +4003,55 @@ impl KiteApp {
         cx: &mut Context<Self>,
     ) {
         if is_editor_preview_entry(&entry) {
-            self.request_tab(TabRequest::OpenDocument(entry.path), cx);
-            cx.notify();
+            self.open_documents_in_window(entry.path, cx);
             return;
         }
-        match open_preview_window_host(entry, cx) {
-            Ok(()) => {
-                self.error = None;
-            }
+        self.open_preview_in_window(entry.path, cx);
+    }
+
+    fn open_preview_in_window(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        self.error = None;
+        self.notice = None;
+        match open_preview_window_host(file_entry_for_path(&path), cx) {
+            Ok(()) => {}
             Err(error) => {
-                self.notice = None;
                 self.error = Some(error.into());
             }
         }
+        cx.notify();
+    }
+
+    fn open_documents_in_window(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        self.error = None;
+        self.notice = None;
+        let workspace_root = path.parent().map(Path::to_path_buf);
+        match crate::documents_workspace::open_documents_window(vec![path], workspace_root, cx) {
+            Ok(()) => {}
+            Err(error) => {
+                self.error = Some(error.into());
+            }
+        }
+        cx.notify();
+    }
+
+    fn open_properties_for_path(
+        &mut self,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.error = None;
+        self.notice = None;
+        let app = cx.entity();
+        window.defer(cx, move |_, cx| {
+            let result = crate::properties_window::open_properties_window(path, cx);
+            app.update(cx, |this, cx| {
+                if let Err(error) = result {
+                    this.error = Some(error.into());
+                }
+                cx.notify();
+            });
+        });
         cx.notify();
     }
 
@@ -4123,10 +4159,16 @@ impl KiteApp {
             window_min_size: Some(size(px(860.), px(560.))),
             ..Default::default()
         };
-        if let Err(error) = gpui_kit::open_window(options, cx, move |window, cx| {
+        match gpui_kit::open_window(options, cx, move |window, cx| {
             cx.new(|cx| WorkspaceWindow::new_with_selection(root, selected, window, cx))
         }) {
-            self.error = Some(format!("无法打开工作区编辑器：{error}").into());
+            Ok((handle, _)) => {
+                let _ = handle.update(cx, |_, window, _| window.activate_window());
+                self.error = None;
+            }
+            Err(error) => {
+                self.error = Some(format!("无法打开工作区编辑器：{error}").into());
+            }
         }
         cx.notify();
     }
@@ -4430,7 +4472,7 @@ impl KiteApp {
         }
     }
 
-    fn on_context_menu_action(
+    pub(crate) fn on_context_menu_action(
         &mut self,
         action: &ContextMenuAction,
         window: &mut Window,
@@ -4444,6 +4486,12 @@ impl KiteApp {
         }
         match action.command {
             ContextMenuCommand::Open => self.open_path(action.target.clone(), window, cx),
+            ContextMenuCommand::OpenPreview => {
+                self.open_preview_in_window(action.target.clone(), cx)
+            }
+            ContextMenuCommand::OpenDocuments => {
+                self.open_documents_in_window(action.target.clone(), cx)
+            }
             ContextMenuCommand::OpenMindmap => {
                 self.open_mindmap_path(action.target.clone(), window, cx)
             }
@@ -4534,17 +4582,7 @@ impl KiteApp {
                 self.extract_to_directory(action.target.clone(), window, cx)
             }
             ContextMenuCommand::ShowProperties => {
-                match show_properties(window, &action.target) {
-                    Ok(()) => {
-                        self.error = None;
-                        self.notice = Some("已打开属性".into());
-                    }
-                    Err(error) => {
-                        self.notice = None;
-                        self.error = Some(error.into());
-                    }
-                }
-                cx.notify();
+                self.open_properties_for_path(action.target.clone(), window, cx)
             }
             ContextMenuCommand::Vcs(command) => match self.validate_vcs_action(action) {
                 Ok(state_revision) => {
@@ -4585,7 +4623,7 @@ impl KiteApp {
             return;
         }
         if tool_id == "kite.text-editor" {
-            self.open_workspace_editor_at_path(primary, window, cx);
+            self.open_documents_in_window(primary, cx);
             return;
         }
         if let Err(error) = crate::context_menu::launch_tool(

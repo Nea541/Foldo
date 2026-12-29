@@ -6,9 +6,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::actions::{
-    CloseTab, NewTab, NextTab, OpenAgentReview, OpenGitClient, OpenGlobalSearch, OpenMindmap,
-    OpenSettings, OpenWorkbenchDocument, OpenWorkspaceEditor, PreviousTab, RefreshFolder,
-    ShowColumnsView, ShowDocumentsMode, ShowFilesMode, ShowGitMode, ShowListView, TogglePathBar,
+    CloseTab, ContextMenuAction, NewTab, NextTab, OpenAgentReview, OpenGitClient, OpenGlobalSearch,
+    OpenMindmap, OpenSettings, OpenWorkbenchDocument, OpenWorkspaceEditor, PreviousTab,
+    RefreshFolder, ShowColumnsView, ShowDocumentsMode, ShowFilesMode, ShowGitMode, ShowListView,
+    TogglePathBar,
 };
 use crate::app::{AppLaunchTarget, KiteApp, SharedClipboard, TabRequest};
 use crate::documents_workspace::{
@@ -859,6 +860,7 @@ impl KiteWindow {
     }
 
     fn open_document_path(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        let opens_secondary_window = is_xmind_path(&path) || is_documents_workspace_path(&path);
         let result: Result<Option<&'static str>, String> = if is_xmind_path(&path) {
             open_mindmap_window(path, cx).map(|()| None)
         } else if is_documents_workspace_path(&path) {
@@ -868,6 +870,7 @@ impl KiteWindow {
                 .map(|()| Some("该格式由系统默认程序打开。"))
                 .map_err(|error| format!("无法使用系统默认程序打开文件：{error}"))
         };
+        let opened = result.is_ok();
         match result {
             Ok(message) => {
                 self.status_message = message.map(Into::into);
@@ -876,7 +879,12 @@ impl KiteWindow {
                 self.status_message = Some(error.into());
             }
         }
-        self.focus_active(window, cx);
+        // Documents and Mindmap explicitly activate their own windows. Pulling
+        // focus back to the file workspace here made those actions look like
+        // no-ops and made the newly opened window disappear behind the main one.
+        if !opened || !opens_secondary_window {
+            self.focus_active(window, cx);
+        }
         self.update_window_title(window, cx);
         self.persist_session(cx);
         cx.notify();
@@ -1591,6 +1599,20 @@ impl KiteWindow {
         let _ = session::flush_palette_history();
         self.focus_active(window, cx);
         cx.notify();
+    }
+
+    fn route_context_menu_action(
+        &mut self,
+        action: &ContextMenuAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(view) = self.active_files_view() else {
+            return;
+        };
+        view.update(cx, |view, cx| {
+            view.on_context_menu_action(action, window, cx);
+        });
     }
 
     fn handle_root_key_down(
@@ -3109,6 +3131,7 @@ impl Render for KiteWindow {
             .key_context("Kite")
             .track_focus(&self.focus_handle)
             .capture_key_down(cx.listener(Self::handle_root_key_down))
+            .on_action(cx.listener(Self::route_context_menu_action))
             .relative()
             .size_full()
             .items_stretch()

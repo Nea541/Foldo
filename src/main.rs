@@ -74,6 +74,8 @@ mod mindmap_window;
 #[cfg(any(windows, feature = "gpui-preview"))]
 mod preview_window;
 #[cfg(any(windows, feature = "gpui-preview"))]
+mod properties_window;
+#[cfg(any(windows, feature = "gpui-preview"))]
 mod settings_window;
 #[cfg(windows)]
 mod shell_fs;

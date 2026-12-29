@@ -1329,17 +1329,24 @@ fn surface_allows_action(context: &ContextSnapshot, action_id: &str) -> bool {
                 | "open.with.choose-other"
                 | "open.in"
                 | "open.quick-look"
+                | "open.documents"
                 | "clipboard.copy-path"
                 | "system.reveal"
         ),
         ContextSurface::Sidebar | ContextSurface::SidebarLocations => matches!(
             action_id,
-            "open.default" | "open.in" | "favorite.add" | "system.reveal" | "system.properties"
+            "open.default"
+                | "open.in"
+                | "open.documents"
+                | "favorite.add"
+                | "system.reveal"
+                | "system.properties"
         ),
         ContextSurface::SidebarFavorites => matches!(
             action_id,
             "open.default"
                 | "open.in"
+                | "open.documents"
                 | "clipboard.copy-path"
                 | "favorite.remove"
                 | "system.reveal"
@@ -2088,7 +2095,13 @@ impl ActionProvider for ToolActionProvider {
                 &context.tool_policy,
                 tool_target_set,
                 ToolRole::Open,
-            );
+            )
+            .into_iter()
+            .filter(|tool| {
+                !(context.capabilities.text_editor_available
+                    && tool.tool_id.eq_ignore_ascii_case("kite.text-editor"))
+            })
+            .collect::<Vec<_>>();
             for (index, tool) in tools.into_iter().enumerate() {
                 candidates.push(
                     ActionCandidate::available("open.in")
@@ -2503,6 +2516,9 @@ impl ActionProvider for SystemActionProvider {
         if context.capabilities.quick_look_available && !context.target_set.targets.is_empty() {
             candidates.push(ActionCandidate::available("open.quick-look"));
         }
+        if context.capabilities.text_editor_available && context.target_set.targets.len() == 1 {
+            candidates.push(ActionCandidate::available("open.documents"));
+        }
         if context.capabilities.reveal_available
             && (!context.target_set.targets.is_empty() || context.container.is_primary_target)
         {
@@ -2662,7 +2678,7 @@ fn descriptor(context: &ContextSnapshot, action_id: &str) -> Option<ActionDescri
         ),
         "open.quick-look" => d(
             action_id,
-            "快速查看",
+            "在预览中打开",
             ActionScope::Collection,
             ActionEffect::SystemUi,
             ActionRisk::None,
@@ -2675,6 +2691,19 @@ fn descriptor(context: &ContextSnapshot, action_id: &str) -> Option<ActionDescri
             None,
             10,
             "quick-look",
+        ),
+        "open.documents" => d(
+            action_id,
+            "在 Documents 中打开",
+            ActionScope::Entity,
+            ActionEffect::Navigation,
+            ActionRisk::Low,
+            TargetRule::new(&[TargetKind::File], TargetCardinality::One),
+            RootGroup::OpenAndLaunch,
+            MenuSection::Primary,
+            None,
+            12,
+            "documents",
         ),
         "clipboard.copy" => d(
             action_id,
@@ -3540,7 +3569,7 @@ mod tests {
                 reveal_available: true,
                 share_available: true,
                 properties_available: true,
-                text_editor_available: true,
+                text_editor_available: false,
                 native_plane_available: true,
                 ..ContextCapabilities::default()
             },
@@ -4266,6 +4295,16 @@ mod tests {
             }
         }
         actions
+    }
+
+    #[test]
+    fn single_file_exposes_preview_and_documents_actions() {
+        let mut context = snapshot(ContextSurface::BrowserList, &[TargetKind::File], 1);
+        context.capabilities.text_editor_available = true;
+        let plan = compose_default_menu(&context).expect("file actions");
+        let ids = plan.visible_action_ids();
+        assert!(ids.contains(&"open.quick-look"));
+        assert!(ids.contains(&"open.documents"));
     }
 
     #[test]

@@ -58,7 +58,3 @@ pub(crate) fn request_open_with_dialog(
 ) -> Result<oneshot::Receiver<Result<bool, String>>, String> {
     Err("Windows“打开方式”对话框在 macOS 本地预览中不可用".to_string())
 }
-
-pub(crate) fn show_properties(_window: &Window, _path: &Path) -> Result<(), String> {
-    Err("Windows 文件属性窗口在 macOS 本地预览中不可用".to_string())
-}

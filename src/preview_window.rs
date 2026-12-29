@@ -95,6 +95,14 @@ impl From<FileEntry> for PreviewOpenTarget {
     }
 }
 
+pub(crate) fn file_entry_for_path(path: &Path) -> FileEntry {
+    let display_name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string());
+    PreviewOpenTarget::new(path.to_path_buf(), display_name).into_file_entry()
+}
+
 #[derive(Clone, Debug)]
 pub(crate) enum PreviewDocumentEvent {
     DirtyChanged,
@@ -4590,6 +4598,7 @@ pub(crate) fn open_preview_window(
             window,
         });
     });
+    let _ = window.update(cx, |_, window, _| window.activate_window());
     Ok(())
 }
 

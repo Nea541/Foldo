@@ -132,6 +132,8 @@ actions!(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContextMenuCommand {
     Open,
+    OpenPreview,
+    OpenDocuments,
     OpenWithApplication,
     OpenWithChooseOther,
     OpenIn,
@@ -195,6 +197,8 @@ impl ContextMenuCommand {
         let command = match action_id {
             "navigation.refresh" => Self::Refresh,
             "open.default" => Self::Open,
+            "open.quick-look" => Self::OpenPreview,
+            "open.documents" => Self::OpenDocuments,
             "open.with" => Self::OpenWithApplication,
             "open.with.choose-other" => Self::OpenWithChooseOther,
             "open.in" => Self::OpenIn,
@@ -362,6 +366,18 @@ mod tests {
         assert_eq!(
             ContextMenuCommand::from_action_id("tool.kite.mindmap-import", None),
             Some(ContextMenuCommand::ConvertDocumentToMindmap)
+        );
+    }
+
+    #[std::prelude::v1::test]
+    fn preview_and_documents_action_ids_map_to_commands() {
+        assert_eq!(
+            ContextMenuCommand::from_action_id("open.quick-look", None),
+            Some(ContextMenuCommand::OpenPreview)
+        );
+        assert_eq!(
+            ContextMenuCommand::from_action_id("open.documents", None),
+            Some(ContextMenuCommand::OpenDocuments)
         );
     }
 }

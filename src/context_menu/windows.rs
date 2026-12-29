@@ -14,7 +14,7 @@ use windows::Win32::UI::Shell::{
     CMINVOKECOMMANDINFOEX, DefSubclassProc, IContextMenu, IContextMenu2, IContextMenu3, IShellItem,
     IShellItemArray, OAIF_ALLOW_REGISTRATION, OAIF_EXEC, OPENASINFO, RemoveWindowSubclass,
     SHCreateItemFromParsingName, SHCreateShellItemArrayFromIDLists, SHGetIDListFromObject,
-    SHOP_FILEPATH, SHObjectProperties, SHOpenWithDialog, SetWindowSubclass,
+    SHOpenWithDialog, SetWindowSubclass,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreatePopupMenu, DestroyMenu, GetCursorPos, GetSystemMetrics, HMENU, PostMessageW,
@@ -181,31 +181,6 @@ pub(crate) fn request_open_with_dialog(
     }
 
     Ok(receiver)
-}
-
-pub(crate) fn show_properties(window: &Window, path: &Path) -> Result<(), String> {
-    let hwnd = window_hwnd(window)?;
-    let file = path
-        .as_os_str()
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect::<Vec<_>>();
-    let opened = unsafe {
-        SHObjectProperties(
-            Some(hwnd),
-            SHOP_FILEPATH,
-            PCWSTR(file.as_ptr()),
-            PCWSTR::null(),
-        )
-    };
-    if opened.as_bool() {
-        Ok(())
-    } else {
-        Err(format!(
-            "无法打开文件属性：{}",
-            std::io::Error::last_os_error()
-        ))
-    }
 }
 
 fn clear_pending_open_with_dialog(hwnd: HWND) {
