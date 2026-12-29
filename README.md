@@ -61,8 +61,11 @@ Kite 适合需要频繁移动文件的开发者、设计人员和经常整理大
 
 | 平台 | 发布包 | 系统要求 |
 | --- | --- | --- |
-| Windows x64 | `Kite-vX.Y.Z-windows-x64.zip` 或 `Kite.exe` | Windows 10 / 11 |
+| Windows x64 | `Kite-Setup.exe`（安装版）、`Kite-vX.Y.Z-windows-x64.zip` 或 `Kite.exe`（便携版） | Windows 10 / 11 |
 | macOS Apple Silicon | `Kite-vX.Y.Z-macOS-arm64.zip` | macOS 13 或更新版本 |
+
+Windows 用户运行 `Kite-Setup.exe` 后，按 `Win+S` 搜索 `Kite` 即可启动。安装器会在当前用户的开始菜单创建快捷方式，系统可能需要一点时间更新搜索结果。
+Kite 安装到 `%LOCALAPPDATA%\Programs\Kite`，无需管理员权限。退出 Kite 后，可在 Windows 设置的“应用”中卸载。
 
 macOS 26 及更新版本使用 Liquid Glass 导航外壳。
 macOS 13 到 15 自动使用标准材质。
@@ -347,9 +350,8 @@ Kite 仍处于 `0.6.x` 活跃开发阶段。
 Windows 在按流量计费网络上暂停自动下载并保留手动下载；自动下载失败会按 1 分钟、10 分钟、1 小时渐进重试，最多 4 次。
 检查结果显示在原有“更新”页中，不再额外弹出更新窗口。
 “更新”页显示版本信息、下载路线状态、功能摘要、发布说明、下载按钮和下载进度，并隐藏验证、构建和安装等内部发布内容。
-Windows 更新助手会结束现有 Kite 进程。
-下载完成后，Kite 校验 SHA-256，再替换当前版本。
-更新失败时，安装器恢复旧版本。
+Windows 优先下载 `Kite-Setup.exe` 并校验 SHA-256。选择“退出并安装”后，Kite 会退出并打开安装向导。安装完成后可从开始菜单启动新版。
+从便携版执行此操作会安装到当前用户目录，原便携版文件保留。旧版发布中没有安装包时仍可使用 ZIP 原地更新。安装包校验失败会停止更新。
 
 Windows 更新诊断日志位于 `%LOCALAPPDATA%\Kite\updates\update.log`。
 macOS 更新诊断日志位于 `~/Library/Application Support/Kite/updates/update.log`。
@@ -370,7 +372,7 @@ cargo run --features windows-ui
 cargo run --features windows-ui -- "C:\Work\Project"
 ```
 
-生成发布包：
+生成发布包需要 NSIS 3（可用 `choco install nsis -y` 安装）。只生成便携包时可用 `.\build.ps1 -SkipInstaller` 跳过 NSIS。
 
 ```powershell
 .\build.ps1
@@ -378,6 +380,7 @@ cargo run --features windows-ui -- "C:\Work\Project"
 
 输出：
 
+- `dist\Kite-Setup.exe`
 - `dist\Kite.exe`
 - `dist\Kite-v<version>-windows-x64.zip`
 - `dist\SHA256SUMS.txt`

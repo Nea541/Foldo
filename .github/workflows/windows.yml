@@ -14,6 +14,7 @@ on:
       - src/**
       - tests/**
       - build.ps1
+      - scripts/windows/**
       - .github/workflows/windows.yml
       - .github/scripts/**
       - scripts/acceptance/**
@@ -37,6 +38,7 @@ on:
       - src/**
       - tests/**
       - build.ps1
+      - scripts/windows/**
       - .github/workflows/windows.yml
       - .github/scripts/**
       - scripts/acceptance/**
@@ -98,6 +100,9 @@ jobs:
 
       - name: Run updater tests
         run: cargo test --locked --lib updater::tests -- --test-threads=1
+
+      - name: Test updater release selection and installer handoff
+        run: cargo test --locked --test core_api_updater -- --test-threads=1
 
       - name: Run Agent session integration tests
         run: cargo test --locked --features agent-fixture --test agent_session -- --test-threads=1
@@ -293,11 +298,18 @@ jobs:
           restore-keys: |
             kensaku-sidecars-${{ runner.os }}-
 
+      - name: Install NSIS
+        run: choco install nsis --yes --no-progress
+
       - name: Build Windows release package
         shell: pwsh
         env:
           KITE_RELEASE_TAG: ${{ inputs.release_tag }}
         run: ./build.ps1
+
+      - name: Verify per-user installation and Start menu shortcut
+        shell: pwsh
+        run: ./scripts/windows/test-installer.ps1
 
       - name: Upload Windows release package
         uses: actions/upload-artifact@v4
@@ -305,6 +317,8 @@ jobs:
           name: windows-release
           path: |
             dist/Kite.exe
+            dist/Kite-Setup.exe
             dist/Kite-v*-windows-x64.zip
+            dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 1

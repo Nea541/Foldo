@@ -1,6 +1,7 @@
 param(
     [switch]$Clean,
-    [switch]$SkipKensaku
+    [switch]$SkipKensaku,
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,6 +33,7 @@ if ($releaseTag -ne $versionTag -and -not $releaseTag.StartsWith("$versionTag-",
 $releaseName = "Kite-$releaseTag-windows-x64"
 $staging = Join-Path $dist $releaseName
 $archive = Join-Path $dist "$releaseName.zip"
+$installer = Join-Path $dist 'Kite-Setup.exe'
 
 Push-Location $root
 try {
@@ -53,6 +55,7 @@ try {
     }
 
     cargo build --release --locked --features windows-ui
+    if ($LASTEXITCODE -ne 0) { throw 'Windows GPUI build failed' }
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
     $resolvedDist = [IO.Path]::GetFullPath($dist).TrimEnd('\') + '\'
@@ -157,7 +160,7 @@ try {
         [IO.Directory]::Delete($bootstrapValidation, $true)
     }
     try {
-        Expand-Archive -LiteralPath $distBinary -DestinationPath $bootstrapValidation -Force
+        [IO.Compression.ZipFile]::ExtractToDirectory($distBinary, $bootstrapValidation)
         foreach ($requiredEntry in $requiredEntries) {
             if (-not (Test-Path -LiteralPath (Join-Path $bootstrapValidation $requiredEntry))) {
                 throw "Standalone update asset is missing $requiredEntry"
@@ -177,10 +180,18 @@ try {
 
     $exeHash = (Get-FileHash -LiteralPath $distBinary -Algorithm SHA256).Hash.ToLowerInvariant()
     $archiveHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-    Set-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii -Value @(
+    $checksums = @(
         "$exeHash  Kite.exe"
         "$archiveHash  $releaseName.zip"
     )
+
+    if (-not $SkipInstaller) {
+        & "$root\scripts\windows\build-installer.ps1" -Staging $resolvedStaging -Version $version -OutputPath $installer -SkipKensaku:$SkipKensaku
+        $installerHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+        $checksums += "$installerHash  Kite-Setup.exe"
+        Write-Output $installer
+    }
+    Set-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii -Value $checksums
 
     Write-Output $distBinary
     Write-Output $archive

@@ -22,8 +22,8 @@ use zip::ZipArchive;
 use crate::core_api::{CoreError, CoreErrorKind};
 use crate::update_route::{RouteTrace, UpdateRoute};
 use crate::updater::{
-    Sha256FileError, parse_release_version, parse_sha256, request_agents_for, sha256_file,
-    sha256_file_with_checkpoint, update_agent_with_https, validate_asset_name,
+    Sha256FileError, WINDOWS_SETUP, parse_release_version, parse_sha256, request_agents_for,
+    sha256_file, sha256_file_with_checkpoint, update_agent_with_https, validate_asset_name,
 };
 
 const MAX_RELEASE_BYTES: u64 = 1024 * 1024;
@@ -114,7 +114,42 @@ impl UpdaterTarget {
         }
     }
 
-    fn expected_asset(self, version: &Version) -> String {
+    fn preferred_asset(self, version: &Version, release: &GithubRelease) -> String {
+        if self == Self::WindowsX64
+            && release
+                .assets
+                .iter()
+                .any(|asset| asset.name.eq_ignore_ascii_case(WINDOWS_SETUP))
+        {
+            WINDOWS_SETUP.to_string()
+        } else {
+            self.archive_name(version)
+        }
+    }
+
+    fn checksum_asset(
+        self,
+        version: &Version,
+        checksums: &str,
+    ) -> Result<(String, String), CoreError> {
+        let archive = self.archive_name(version);
+        let (asset_name, sha256) = if self == Self::WindowsX64 {
+            match checksum_for_asset(checksums, WINDOWS_SETUP) {
+                Ok(hash) => (WINDOWS_SETUP.to_string(), hash),
+                Err(error) if error.code == "updater_checksum_missing" => {
+                    let hash = checksum_for_asset(checksums, &archive)?;
+                    (archive, hash)
+                }
+                Err(error) => return Err(error),
+            }
+        } else {
+            let hash = checksum_for_asset(checksums, &archive)?;
+            (archive, hash)
+        };
+        Ok((asset_name, sha256))
+    }
+
+    fn archive_name(self, version: &Version) -> String {
         match self {
             Self::WindowsX64 => format!("Kite-v{version}-windows-x64.zip"),
             Self::MacOSArm64 => format!("Kite-v{version}-macOS-arm64.zip"),
@@ -322,6 +357,10 @@ impl ArtifactRef {
             sha256,
             release_bound: true,
         }
+    }
+
+    fn is_windows_setup(&self) -> bool {
+        self.target == "windows-x86_64" && self.asset_name.eq_ignore_ascii_case(WINDOWS_SETUP)
     }
 
     fn target(&self) -> Result<UpdaterTarget, CoreError> {
@@ -1240,7 +1279,19 @@ impl UpdaterCapability {
         };
         let runnable_on_host = self.config.host_target == Some(target);
         let artifact = if reason == "newer" {
-            Some(self.select_release_artifact(&release, &latest, target)?)
+            let selected = self.select_release_artifact(&release, &latest, target);
+            if target == UpdaterTarget::WindowsX64
+                && release
+                    .assets
+                    .iter()
+                    .any(|asset| asset.name.eq_ignore_ascii_case(WINDOWS_SETUP))
+                && let Err(mut error) = selected
+            {
+                // A broken setup entry must not cause a downgrade to a ZIP.
+                error.kind = CoreErrorKind::Conflict;
+                return Err(error);
+            }
+            Some(selected?)
         } else {
             None
         };
@@ -1280,16 +1331,13 @@ impl UpdaterCapability {
     }
 
     fn install_support(&self, target: UpdaterTarget, artifact: Option<&ArtifactRef>) -> Value {
-        let runnable = self.config.host_target == Some(target);
+        let setup = artifact.is_some_and(ArtifactRef::is_windows_setup);
         let method = match target {
+            UpdaterTarget::WindowsX64 if setup => "windows_setup",
             UpdaterTarget::WindowsX64 => "windows_zip_replace",
             UpdaterTarget::MacOSArm64 => "macos_app_bundle_replace",
         };
-        let target_path = if runnable {
-            self.install_target_path(target).ok()
-        } else {
-            None
-        };
+        let target_path = self.install_target_path(target, setup).ok();
         let installable = artifact.is_some() && target_path.is_some();
         json!({
             "supported": installable,
@@ -1360,7 +1408,7 @@ impl UpdaterCapability {
                     return None;
                 }
                 let version = parse_release_version(&release.tag_name).ok()?;
-                let expected = target.expected_asset(&version);
+                let expected = target.preferred_asset(&version, &release);
                 let matching = release
                     .assets
                     .iter()
@@ -1372,7 +1420,7 @@ impl UpdaterCapability {
         releases.sort_by(|left, right| right.0.cmp(&left.0));
         for (version, matching, release) in releases {
             if matching > 1 {
-                let expected = target.expected_asset(&version);
+                let expected = target.preferred_asset(&version, &release);
                 return Err(updater_error(
                     "updater_asset_ambiguous",
                     CoreErrorKind::Conflict,
@@ -1451,7 +1499,6 @@ impl UpdaterCapability {
         candidates.sort_by(|left, right| right.0.cmp(&left.0));
         for (version, html_url, published_at) in candidates {
             let tag = format!("v{version}");
-            let asset_name = target.expected_asset(&version);
             let checksum_url = format!("{}{tag}/SHA256SUMS.txt", self.config.download_prefix);
             let Ok(checksum_bytes) =
                 self.http_get_bytes(&checksum_url, "text/plain", MAX_RELEASE_BYTES, route, trace)
@@ -1461,7 +1508,7 @@ impl UpdaterCapability {
             let Ok(checksums) = String::from_utf8(checksum_bytes) else {
                 continue;
             };
-            let Ok(sha256) = checksum_for_asset(&checksums, &asset_name) else {
+            let Ok((asset_name, sha256)) = target.checksum_asset(&version, &checksums) else {
                 continue;
             };
             let asset_url = format!("{}{tag}/{asset_name}", self.config.download_prefix);
@@ -1530,7 +1577,6 @@ impl UpdaterCapability {
                 error,
             )
         })?;
-        let asset_name = target.expected_asset(&version);
         let checksum_url = format!("{}{tag}/SHA256SUMS.txt", self.config.download_prefix);
         let checksum_bytes =
             self.http_get_bytes(&checksum_url, "text/plain", MAX_RELEASE_BYTES, route, trace)?;
@@ -1542,7 +1588,7 @@ impl UpdaterCapability {
                 format!("SHA256SUMS.txt is not UTF-8: {error}"),
             )
         })?;
-        let sha256 = checksum_for_asset(&checksums, &asset_name)?;
+        let (asset_name, sha256) = target.checksum_asset(&version, &checksums)?;
         let asset_url = format!("{}{tag}/{asset_name}", self.config.download_prefix);
         // Do not require a HEAD request to the download CDN while checking for an update.
         // Release metadata and SHA256SUMS.txt are enough to report availability; the download
@@ -1572,7 +1618,7 @@ impl UpdaterCapability {
         version: &Version,
         target: UpdaterTarget,
     ) -> Result<ArtifactRef, CoreError> {
-        let expected = target.expected_asset(version);
+        let expected = target.preferred_asset(version, release);
         let matching = release
             .assets
             .iter()
@@ -1779,8 +1825,9 @@ impl UpdaterCapability {
                 error,
             )
         })?;
-        let expected_name = target.expected_asset(&version);
-        if !asset_name.eq_ignore_ascii_case(&expected_name) {
+        let setup =
+            target == UpdaterTarget::WindowsX64 && asset_name.eq_ignore_ascii_case(WINDOWS_SETUP);
+        if !setup && !asset_name.eq_ignore_ascii_case(&target.archive_name(&version)) {
             return Err(updater_error(
                 "updater_asset_missing",
                 CoreErrorKind::NotFound,
@@ -1923,7 +1970,11 @@ impl UpdaterCapability {
         Ok(bytes)
     }
 
-    fn install_target_path(&self, target: UpdaterTarget) -> Result<PathBuf, CoreError> {
+    fn install_target_path(
+        &self,
+        target: UpdaterTarget,
+        setup: bool,
+    ) -> Result<PathBuf, CoreError> {
         if self.config.host_target != Some(target) {
             return Err(updater_error(
                 "updater_platform_unsupported",
@@ -1960,6 +2011,9 @@ impl UpdaterCapability {
                         false,
                         "Core install requires a packaged Kite.exe context",
                     ));
+                }
+                if setup {
+                    return Ok(crate::updater::windows_setup_target(&self.config.data_root));
                 }
                 Ok(current)
             }
@@ -2236,7 +2290,40 @@ impl UpdaterCapability {
             ));
         }
         let target = artifact.target()?;
-        let target_path = self.install_target_path(target)?;
+        let target_path = self.install_target_path(target, artifact.is_windows_setup())?;
+        if target == UpdaterTarget::WindowsX64 {
+            if !artifact_path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.eq_ignore_ascii_case(&artifact.asset_name))
+            {
+                return Err(CoreError::invalid_args(
+                    "Windows update filename must match the release asset",
+                ));
+            }
+            if artifact.is_windows_setup() {
+                // An executable must be bound to the official release, not just a caller-provided digest.
+                let mut request = Map::new();
+                request.insert("channel".into(), json!(artifact.channel));
+                let release = self.check(&request)?;
+                let current = &release["artifact"];
+                // Page/feed fallback may not know the size until download.
+                if current["artifact_id"] != artifact.artifact_id
+                    || current["asset_name"] != artifact.asset_name
+                    || current["asset_url"] != artifact.asset_url
+                    || (artifact.size != 0
+                        && current["size"] != 0
+                        && current["size"] != artifact.size)
+                {
+                    return Err(updater_error(
+                        "updater_artifact_changed",
+                        CoreErrorKind::Conflict,
+                        true,
+                        "Kite Setup no longer matches the selected release. Check for updates again.",
+                    ));
+                }
+            }
+        }
         let wait_ms = arguments
             .get("wait_for_handoff_ms")
             .or_else(|| arguments.get("wait_ms"))
@@ -3540,14 +3627,37 @@ fn start_platform_helper(
 }
 
 fn validate_update_package(path: &Path, artifact: &ArtifactRef) -> Result<(), CoreError> {
-    let file = File::open(path).map_err(|error| {
+    let mut file = File::open(path).map_err(|error| {
         updater_error(
             "updater_artifact_unreadable",
             CoreErrorKind::Forbidden,
             false,
-            format!("cannot open artifact ZIP: {error}"),
+            format!("cannot open update artifact: {error}"),
         )
     })?;
+    if artifact.is_windows_setup() {
+        use std::io::{Seek as _, SeekFrom};
+        let mut header = [0u8; 64];
+        let mut signature = [0u8; 4];
+        if file.read_exact(&mut header).is_err()
+            || &header[..2] != b"MZ"
+            || file
+                .seek(SeekFrom::Start(
+                    u32::from_le_bytes(header[60..64].try_into().unwrap()) as u64,
+                ))
+                .is_err()
+            || file.read_exact(&mut signature).is_err()
+            || &signature != b"PE\0\0"
+        {
+            return Err(updater_error(
+                "updater_install_verification_failed",
+                CoreErrorKind::External,
+                false,
+                "Kite Setup is not a Windows executable",
+            ));
+        }
+        return Ok(());
+    }
     let mut archive = ZipArchive::new(file).map_err(|error| {
         updater_error(
             "updater_install_verification_failed",

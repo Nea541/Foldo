@@ -2727,6 +2727,7 @@ pub struct UpdaterCheckUi {
     pub route_used: Option<UpdaterRouteUi>,
     pub artifact: Option<Value>,
     pub install_supported: bool,
+    pub uses_setup: bool,
     pub install_target_path: Option<PathBuf>,
 }
 
@@ -2799,6 +2800,7 @@ pub fn check_for_update(
             .get("artifact")
             .cloned()
             .filter(|value| !value.is_null()),
+        uses_setup: install_support["method"] == "windows_setup",
         install_supported: install_support
             .get("supported")
             .and_then(Value::as_bool)

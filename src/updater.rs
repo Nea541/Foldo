@@ -11,6 +11,7 @@ use semver::Version;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+pub(crate) const WINDOWS_SETUP: &str = "Kite-Setup.exe";
 const RELEASE_API_URL: &str = "https://api.github.com/repos/Nea541/Kite/releases/latest";
 const LATEST_RELEASE_PAGE_URL: &str = "https://github.com/Nea541/Kite/releases/latest";
 const MAIN_MANIFEST_URL: &str = "https://raw.githubusercontent.com/Nea541/Kite/main/Cargo.toml";
@@ -290,6 +291,7 @@ fn fetch_redirected_release() -> Result<GithubRelease, String> {
 fn redirected_release_assets(tag: &str, checksums: &str) -> Vec<GithubAsset> {
     let mut assets = Vec::new();
     for name in [
+        WINDOWS_SETUP.to_string(),
         "Kite.exe".to_string(),
         format!("Kite-{tag}-windows-x64.zip"),
         format!("Kite-{tag}-macOS-arm64.zip"),
@@ -381,7 +383,8 @@ fn resolve_release(
     let asset = release
         .assets
         .iter()
-        .find(|asset| asset_matches_target(&asset.name, target))
+        .filter(|asset| asset_matches_target(&asset.name, target))
+        .min_by_key(|asset| !asset.name.eq_ignore_ascii_case(WINDOWS_SETUP))
         .ok_or_else(|| format!("Release {} 不包含当前平台的更新包", latest))?;
     validate_asset_name(&asset.name)?;
     validate_asset_url(&asset.browser_download_url)?;
@@ -427,7 +430,8 @@ fn asset_matches_target(name: &str, target: UpdateTarget) -> bool {
     match target {
         UpdateTarget::WindowsX64 => {
             let lower = name.to_ascii_lowercase();
-            lower.starts_with("kite-v") && lower.ends_with("windows-x64.zip")
+            name.eq_ignore_ascii_case(WINDOWS_SETUP)
+                || (lower.starts_with("kite-v") && lower.ends_with("windows-x64.zip"))
         }
         UpdateTarget::MacOSArm64 => {
             let lower = name.to_ascii_lowercase();
@@ -1172,12 +1176,23 @@ pub fn windows_update_target() -> Result<PathBuf, String> {
     Ok(target)
 }
 
+pub(crate) fn windows_setup_target(local_data: &Path) -> PathBuf {
+    local_data.join("Programs").join("Kite").join("Kite.exe")
+}
+
 #[cfg(target_os = "windows")]
 pub(crate) struct WindowsUpdateHandoff {
     pub pid: u32,
     pub target_path: PathBuf,
     pub log_path: PathBuf,
     pub helper_path: PathBuf,
+}
+
+#[cfg(target_os = "windows")]
+fn is_setup_path(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case(WINDOWS_SETUP))
 }
 
 #[cfg(target_os = "windows")]
@@ -1192,7 +1207,14 @@ pub(crate) fn start_windows_update_helper(
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let version = parse_release_version(version)?.to_string();
 
-    let target = windows_update_target()?;
+    let setup = is_setup_path(downloaded);
+    let target = if setup {
+        let root =
+            dirs::data_local_dir().ok_or_else(|| "无法定位当前用户的安装目录".to_string())?;
+        windows_setup_target(&root)
+    } else {
+        windows_update_target()?
+    };
     let updates = dirs::data_local_dir()
         .unwrap_or_else(std::env::temp_dir)
         .join("Kite")
@@ -1230,6 +1252,9 @@ pub(crate) fn start_windows_update_helper(
         .arg(&log)
         .arg(&helper)
         .creation_flags(CREATE_NO_WINDOW);
+    if setup {
+        command.arg("-Setup");
+    }
     let child = command
         .spawn()
         .map_err(|error| format!("无法启动更新助手：{error}"))?;
@@ -1247,6 +1272,15 @@ pub fn install_windows_update(
     expected_sha256: &str,
     version: &str,
 ) -> Result<(), String> {
+    if is_setup_path(downloaded) {
+        let update = check_for_update()?;
+        if !update.asset_name.eq_ignore_ascii_case(WINDOWS_SETUP)
+            || update.latest_version != parse_release_version(version)?.to_string()
+            || update.asset_sha256 != parse_sha256(expected_sha256)?
+        {
+            return Err("安装包与最新稳定版不一致，请重新检查更新。".to_string());
+        }
+    }
     start_windows_update_helper(downloaded, expected_sha256, version).map(|_| ())
 }
 
@@ -1297,7 +1331,8 @@ param(
     [Parameter(Mandatory=$true)][string]$Target,
     [Parameter(Mandatory=$true)][string]$ExpectedHash,
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][string]$ScriptPath
+    [Parameter(Mandatory=$true)][string]$ScriptPath,
+    [switch]$Setup
 )
 $ErrorActionPreference = 'Stop'
 $targetDirectory = Split-Path -Parent $Target
@@ -1436,6 +1471,32 @@ try {
     $actualPackageHash = Get-Sha256Hex $Source
     if ($actualPackageHash -ne $ExpectedHash.ToLowerInvariant()) {
         throw "更新包 SHA-256 不匹配"
+    }
+    if ($Setup) {
+        $parent = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+        if ($parent -and -not $parent.WaitForExit(30000)) {
+            throw "请退出 Kite 后再运行安装程序。"
+        }
+        Stop-KensakuProcesses
+        # Keep the verified installer read-only until Windows has launched it.
+        $guard = [IO.File]::OpenRead($Source)
+        try {
+            if ((Get-Sha256Hex $Source) -ne $ExpectedHash) {
+                throw "安装包 SHA-256 不匹配"
+            }
+            Write-UpdateLog "Launching Kite Setup: $Source"
+            $installer = Start-Process -FilePath $Source -WorkingDirectory (Split-Path -Parent $Source) -PassThru
+        } finally {
+            $guard.Dispose()
+        }
+        $installer.WaitForExit()
+        Write-UpdateLog "Kite Setup exited with code $($installer.ExitCode)"
+        if ($installer.ExitCode -eq 0) {
+            Remove-Item -LiteralPath $Source -Force -ErrorAction SilentlyContinue
+        } elseif ($installer.ExitCode -ne 1) {
+            throw "安装程序未完成更新，请关闭其他 Kite 窗口后重试。"
+        }
+        return
     }
     # Windows PowerShell's Expand-Archive can call a three-argument
     # ExtractToDirectory overload that is unavailable on some .NET Framework
@@ -1885,6 +1946,21 @@ Copy-Item -LiteralPath $SourcePath -Destination $TargetPath -Force
     }
 
     #[test]
+    fn windows_setup_takes_priority_over_earlier_portable_assets() {
+        let mut release = parse(&release_json("0.6.13", &"a".repeat(64)));
+        release.assets.push(GithubAsset {
+            name: WINDOWS_SETUP.to_string(),
+            size: 999,
+            digest: Some(format!("sha256:{}", "b".repeat(64))),
+            browser_download_url: format!("{RELEASE_DOWNLOAD_PREFIX}v0.6.13/{WINDOWS_SETUP}"),
+        });
+        let info =
+            resolve_release(release, &Version::new(0, 6, 12), UpdateTarget::WindowsX64).unwrap();
+        assert_eq!(info.asset_name, WINDOWS_SETUP);
+        assert_eq!(info.asset_sha256, "b".repeat(64));
+    }
+
+    #[test]
     fn newer_windows_release_selects_complete_zip() {
         let digest = "a".repeat(64);
         let release = parse(&release_json("0.6.13", &digest));
@@ -2129,9 +2205,13 @@ semver = { version = "1" }
     }
 
     #[test]
-    fn windows_updates_require_the_complete_zip_asset() {
+    fn windows_updates_accept_setup_and_legacy_zip_only() {
         assert!(asset_matches_target(
             "Kite-v0.6.88-windows-x64.zip",
+            UpdateTarget::WindowsX64
+        ));
+        assert!(asset_matches_target(
+            WINDOWS_SETUP,
             UpdateTarget::WindowsX64
         ));
         assert!(!asset_matches_target("Kite.exe", UpdateTarget::WindowsX64));

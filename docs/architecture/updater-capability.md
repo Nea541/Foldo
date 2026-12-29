@@ -49,7 +49,7 @@ updater 领域实现
 
 现有 [Kite 更新架构](updater.md) 描述了历史设计，其中以下内容已被当前代码和本契约取代：
 
-- Windows 当前发布资产是 `Kite-v<version>-windows-x64.zip`，不是独立 `Kite.exe`；安装助手从 ZIP 中提取 `Kite.exe` 与受管 sidecar。
+- Windows 优先选择 `Kite-Setup.exe`，仅在发布中没有安装包时兼容旧版 ZIP。独立 `Kite.exe` 不参与自动更新。
 - 当前 Core 先读取 GitHub Release API，失败后回退 Release 页面；主分支 `Cargo.toml` 版本只能作为诊断提示，不能决定“已是最新”。
 - `updater_status`、取消、operation id、artifact identity、跨进程下载续传和安装日志恢复属于本契约新增要求。
 - UI 不得继续拥有更新状态机或直接调用平台安装助手。
@@ -96,7 +96,7 @@ updater 领域实现
 
 | `target` | 当前支持 | 资产匹配 | 安装方式 |
 | --- | --- | --- | --- |
-| `windows-x86_64` | Windows x64 | `Kite-v<version>-windows-x64.zip`，大小写不敏感 | 解压 ZIP，替换当前 `Kite.exe` 与受管 sidecar |
+| `windows-x86_64` | Windows x64 | `Kite-Setup.exe`，旧版兼容 `Kite-v<version>-windows-x64.zip` | `windows_setup` 启动当前用户安装向导，旧版使用 `windows_zip_replace` |
 | `macos-aarch64` | macOS Apple Silicon | `Kite-v<version>-macOS-arm64.zip`，大小写不敏感 | 解压 ZIP，替换当前 `Kite.app` |
 | `auto` | 由 Core 解析为当前主机目标 | 同上 | 同上 |
 
@@ -898,7 +898,9 @@ Core 必须在启动 helper 前完成：
 
 ### 7.3 包结构校验
 
-Windows artifact 是 ZIP：
+Windows 安装包必须与最新稳定版的资产名称、URL、大小及 SHA-256 一致，并包含 Windows PE 文件头。安装前复查发布信息，校验失败时停止，不改选 ZIP。
+
+旧版 Windows ZIP 的校验规则如下。
 
 - 必须包含 `Kite.exe`。
 - 允许的受管顶层文件：`Kite.exe`、`kensaku-cli.exe`、`kensaku-daemon.exe`、`KENSAKU_LICENSE`、`kensaku-backend.md`。
@@ -947,7 +949,9 @@ Helper 调用参数必须使用进程参数数组，不经过 shell 字符串拼
 --log <absolute-kite-owned-log>
 ```
 
-Windows helper 可以沿用现有隐藏 PowerShell 方案，但必须：
+Windows 的 `windows_setup` 流程在用户确认后等待 GPUI 退出，停止安装目录中的 Kensaku 进程，复核 SHA-256 后打开交互式安装向导。NSIS 负责当前用户安装、开始菜单和卸载入口。便携版文件保持原样。用户可在向导中取消或选择安装完成后启动 Kite。
+
+旧版 Windows ZIP 继续使用 PowerShell 替换流程。
 
 - 使用 UTF-8 BOM 或明确的 UTF-8 编码写入 `.ps1`。
 - 使用 `-NoProfile -NonInteractive -WindowStyle Hidden`，不依赖用户 shell profile。

@@ -126,11 +126,18 @@ jobs:
           restore-keys: |
             kensaku-sidecars-${{ runner.os }}-
 
+      - name: Install NSIS
+        run: choco install nsis --yes --no-progress
+
       - name: Build Windows package
         shell: pwsh
         env:
           KITE_RELEASE_TAG: ${{ github.ref_name }}
         run: ./build.ps1
+
+      - name: Verify per-user installation and Start menu shortcut
+        shell: pwsh
+        run: ./scripts/windows/test-installer.ps1
 
       - name: Verify Windows package version
         shell: pwsh
@@ -148,6 +155,7 @@ jobs:
           name: release-windows
           path: |
             dist/Kite.exe
+            dist/Kite-Setup.exe
             dist/Kite-v*-windows-x64.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
@@ -250,6 +258,7 @@ jobs:
         run: |
           assets=(
             release-assets/Kite.exe
+            release-assets/Kite-Setup.exe
             release-assets/Kite-*-windows-x64.zip
             release-assets/Kite-*-macOS-arm64.zip
             release-assets/SHA256SUMS.txt

@@ -151,6 +151,7 @@ pub(crate) struct SettingsUpdateState {
     pub download_progress: Option<UpdateDownloadProgress>,
     pub operation_id: Option<SharedString>,
     pub update_ready: bool,
+    pub uses_setup: bool,
     pub route_message: Option<SharedString>,
     pub route_is_warning: bool,
 }
@@ -293,7 +294,7 @@ pub(crate) fn set_update_preferences(
     {
         check(cx, false);
     }
-    if enabled && matches!(state(cx).phase, UpdatePhase::Ready(_)) {
+    if enabled && should_install_ready_on_quit(&state(cx).phase) {
         schedule_idle_auto_install(cx);
     }
 }
@@ -762,7 +763,7 @@ fn finish_download(
         }
     }
     set_state(cx, current);
-    if auto_update_enabled(cx) && matches!(state(cx).phase, UpdatePhase::Ready(_)) {
+    if auto_update_enabled(cx) && should_install_ready_on_quit(&state(cx).phase) {
         if cx.windows().is_empty() {
             install_ready(cx);
         } else {
@@ -825,6 +826,7 @@ fn should_install_ready_on_quit(phase: &UpdatePhase) -> bool {
         phase,
         UpdatePhase::Ready(details)
             if details.verified
+                && !details.info.uses_setup
                 && details.artifact_path.is_some()
                 && details.info.artifact.is_some()
     )
@@ -860,7 +862,7 @@ fn install_ready_for_quit(cx: &mut App) {
 }
 
 fn schedule_idle_auto_install(cx: &mut App) {
-    if !auto_update_runtime_allowed() || !matches!(state(cx).phase, UpdatePhase::Ready(_)) {
+    if !auto_update_runtime_allowed() || !should_install_ready_on_quit(&state(cx).phase) {
         return;
     }
     cx.spawn(async move |cx| {
@@ -870,7 +872,7 @@ fn schedule_idle_auto_install(cx: &mut App) {
         cx.update(|cx| {
             if auto_update_enabled(cx)
                 && cx.windows().is_empty()
-                && matches!(state(cx).phase, UpdatePhase::Ready(_))
+                && should_install_ready_on_quit(&state(cx).phase)
             {
                 install_ready(cx);
             }
@@ -1064,6 +1066,7 @@ fn project_settings_state(current: &UpdateCenterState) -> SettingsUpdateState {
         state.current_version = Some(details.info.current_version.clone().into());
         state.notes = update_notes_preview(&details.notes);
         state.update_ready = ready;
+        state.uses_setup = details.info.uses_setup;
     };
     match &current.phase {
         UpdatePhase::Idle => {}
@@ -1108,7 +1111,12 @@ fn project_settings_state(current: &UpdateCenterState) -> SettingsUpdateState {
         UpdatePhase::Ready(details) => {
             fill_details(&mut state, details, true);
             state.status = Some(
-                if auto_update {
+                if details.info.uses_setup {
+                    format!(
+                        "Kite {} 已完成校验，可打开安装向导",
+                        details.info.latest_version
+                    )
+                } else if auto_update {
                     format!(
                         "Kite {} 已下载并完成校验，将在退出或空闲时自动安装",
                         details.info.latest_version
@@ -1204,7 +1212,7 @@ pub(crate) fn footer_status(cx: &App) -> Option<(SharedString, bool)> {
             ))
         }
         UpdatePhase::Ready(details) => Some((
-            format!("Kite {} 已准备好，重启更新", details.info.latest_version).into(),
+            format!("Kite {} 已准备好，可安装更新", details.info.latest_version).into(),
             false,
         )),
         UpdatePhase::Installing { update, .. } => Some((
@@ -1231,6 +1239,7 @@ pub(crate) fn sidebar_indicator(cx: &App) -> Option<(SharedString, Option<f32>)>
             "下载更新".into(),
             progress.fraction().map(|fraction| fraction as f32),
         )),
+        UpdatePhase::Ready(details) if details.info.uses_setup => Some(("安装更新".into(), None)),
         UpdatePhase::Ready(_) => Some(("重启更新".into(), None)),
         UpdatePhase::Installing { .. } => Some(("安装更新".into(), None)),
         _ => None,
@@ -1366,6 +1375,7 @@ mod tests {
                 })
             }),
             install_supported,
+            uses_setup: false,
             install_target_path: Some(PathBuf::from("Kite.exe")),
         }
     }
@@ -1469,6 +1479,9 @@ mod tests {
         assert!(!should_install_ready_on_quit(&UpdatePhase::Available(
             details.clone()
         )));
+        let mut setup = details.clone();
+        setup.info.uses_setup = true;
+        assert!(!should_install_ready_on_quit(&UpdatePhase::Ready(setup)));
         let mut unverified = details;
         unverified.verified = false;
         assert!(!should_install_ready_on_quit(&UpdatePhase::Ready(

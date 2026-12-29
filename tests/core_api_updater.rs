@@ -176,6 +176,7 @@ fn handle_connection(
     mut stream: TcpStream,
     state: &Arc<Mutex<ServerState>>,
 ) -> std::io::Result<()> {
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(10)))?;
     stream.set_write_timeout(Some(Duration::from_secs(30)))?;
     let mut reader = BufReader::new(stream.try_clone()?);
@@ -553,6 +554,117 @@ fn zip_fixture() -> Vec<u8> {
         writer.finish().expect("finish zip fixture");
     }
     cursor.into_inner()
+}
+
+fn setup_fixture() -> Vec<u8> {
+    let mut bytes = vec![0; 64];
+    bytes[..2].copy_from_slice(b"MZ");
+    bytes[60] = 64;
+    bytes.extend_from_slice(b"PE\0\0");
+    bytes
+}
+
+#[test]
+fn updater_page_fallback_selects_setup_from_checksums() {
+    let asset = setup_fixture();
+    let server = FixtureServer::start(asset.clone());
+    server.set_release(
+        "0.6.94",
+        "Kite-Setup.exe",
+        &hex_sha256(&asset),
+        asset.len() as u64,
+    );
+    server.set_release_latest_status(503);
+    let root = temporary_root("setup-page");
+    let mut api = fixture_api(&server, &root);
+    let check = api
+        .invoke("updater_check", json!({}), confirmed_context("setup-page"))
+        .unwrap();
+    assert_eq!(check.data["source"], "release_page_fallback");
+    assert_eq!(check.data["artifact"]["asset_name"], "Kite-Setup.exe");
+    assert_eq!(check.data["artifact"]["sha256"], hex_sha256(&asset));
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn updater_rejects_zip_renamed_to_setup_even_with_matching_hash() {
+    let asset = zip_fixture();
+    let server = FixtureServer::start(asset.clone());
+    server.set_release(
+        "0.6.94",
+        "Kite-Setup.exe",
+        &hex_sha256(&asset),
+        asset.len() as u64,
+    );
+    let root = temporary_root("invalid-setup");
+    let mut api = fixture_api(&server, &root);
+    let check = api
+        .invoke(
+            "updater_check",
+            json!({}),
+            confirmed_context("invalid-setup"),
+        )
+        .unwrap();
+    let path = root.join("Kite-Setup.exe");
+    fs::write(&path, asset).unwrap();
+    let failed = invoke_terminal(
+        &mut api,
+        "updater_install",
+        json!({
+            "artifact_path": path, "artifact": check.data["artifact"], "confirmed_version": "0.6.94", "restart": true
+        }),
+        confirmed_context("invalid-setup-install"),
+    );
+    assert_eq!(failed.data["operation"]["state"], "failed");
+    assert_eq!(
+        failed.data["operation"]["error"]["code"],
+        "updater_install_verification_failed"
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn updater_prefers_setup_and_rejects_changed_release_before_handoff() {
+    let asset = setup_fixture();
+    let hash = hex_sha256(&asset);
+    let server = FixtureServer::start(asset.clone());
+    server.set_release("0.6.94", "Kite-Setup.exe", &hash, asset.len() as u64);
+    let mut release: Value =
+        serde_json::from_slice(&server.state.lock().unwrap().release_json).unwrap();
+    release["assets"].as_array_mut().unwrap().insert(0, json!({
+        "name": "Kite-v0.6.94-windows-x64.zip",
+        "size": 42,
+        "digest": format!("sha256:{hash}"),
+        "browser_download_url": format!("{}/releases/download/v0.6.94/Kite-v0.6.94-windows-x64.zip", server.base_url),
+    }));
+    server.set_release_json(release.clone());
+    let root = temporary_root("setup-check");
+    let mut api = fixture_api(&server, &root);
+    let check = api
+        .invoke("updater_check", json!({}), confirmed_context("setup-check"))
+        .unwrap();
+    assert_eq!(check.data["install_support"]["method"], "windows_setup");
+    let artifact = &check.data["artifact"];
+    assert_eq!(artifact["asset_name"], "Kite-Setup.exe");
+    let path = root.join("Kite-Setup.exe");
+    fs::write(&path, asset).unwrap();
+    release["assets"][1]["digest"] = json!(format!("sha256:{}", "1".repeat(64)));
+    server.set_release_json(release.clone());
+    let error = api.invoke("updater_install", json!({
+        "artifact_path": path, "artifact": artifact, "confirmed_version": "0.6.94", "restart": true
+    }), confirmed_context("setup-changed")).unwrap_err();
+    assert_eq!(error.code, "updater_artifact_changed");
+    release["assets"][1]["digest"] = Value::Null;
+    server.set_release_json(release);
+    let error = api
+        .invoke(
+            "updater_check",
+            json!({}),
+            confirmed_context("setup-invalid"),
+        )
+        .unwrap_err();
+    assert_eq!(error.code, "updater_checksum_missing");
+    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
@@ -976,15 +1088,14 @@ fn updater_preview_artifact_downloads_verifies_and_installs() {
 
 #[test]
 fn updater_download_verify_and_install_share_one_artifact_identity() {
-    let asset = zip_fixture();
+    check_install_flow(zip_fixture(), "Kite-v0.6.94-windows-x64.zip");
+    check_install_flow(setup_fixture(), "Kite-Setup.exe");
+}
+
+fn check_install_flow(asset: Vec<u8>, asset_name: &str) {
     let hash = hex_sha256(&asset);
     let server = FixtureServer::start(asset.clone());
-    server.set_release(
-        "0.6.94",
-        "Kite-v0.6.94-windows-x64.zip",
-        &hash,
-        asset.len() as u64,
-    );
+    server.set_release("0.6.94", asset_name, &hash, asset.len() as u64);
     let root = temporary_root("download-install");
     let mut api = fixture_api(&server, &root);
     let checked = api

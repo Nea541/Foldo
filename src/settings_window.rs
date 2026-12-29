@@ -3267,7 +3267,7 @@ impl SettingsWindow {
             self.row(
                 "updates-auto-update",
                 "自动更新",
-                Some("启动后与每小时检查新版本，自动下载校验，并在退出或空闲时安装。关闭后仅手动检查。"),
+                Some("启动后与每小时检查新版本，自动下载并校验。关闭后仅手动检查。"),
                 auto_update,
                 cx,
             ),
@@ -3304,7 +3304,9 @@ impl SettingsWindow {
                 .small()
                 .primary()
                 .label(if update_ready {
-                    if auto_update_enabled {
+                    if self.update_state.uses_setup {
+                        "打开安装向导"
+                    } else if auto_update_enabled {
                         "立即重启更新"
                     } else {
                         "安装并重启"
@@ -3316,7 +3318,7 @@ impl SettingsWindow {
                 .disabled(update_in_progress)
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     if this.update_state.update_ready {
-                        if this.preferences.updates_auto_update {
+                        if this.preferences.updates_auto_update && !this.update_state.uses_setup {
                             this.main_app.update(cx, |_, cx| {
                                 update_center::install_ready(cx);
                             });
@@ -3399,7 +3401,7 @@ impl SettingsWindow {
             .child(self.section(
                 "版本",
                 rows,
-                Some("自动更新开启时，Kite 会按当前版本通道检查、下载并校验更新，并在退出或空闲时自动安装；随时可以手动立即重启更新。"),
+                Some("自动更新会按所选通道检查、下载并校验更新。Windows 安装向导需要手动确认。"),
                 cx,
             ))
             .into_any_element()
@@ -3409,10 +3411,20 @@ impl SettingsWindow {
         let Some(version) = self.update_state.available_version.clone() else {
             return;
         };
-        let message = format!("安装 Kite {version} 并重启？");
-        let detail =
-            "Kite 将退出，平台安装助手会替换应用并在完成后重新启动。\n请先保存未保存的文档。";
-        let answers = [PromptButton::ok("安装并重启"), PromptButton::cancel("取消")];
+        let (message, detail, action) = if self.update_state.uses_setup {
+            (
+                format!("退出 Kite 并打开 {version} 安装向导？"),
+                "请先保存工作。安装向导会更新当前用户的 Kite 和开始菜单快捷方式。便携版文件将保留在原处。",
+                "退出并安装",
+            )
+        } else {
+            (
+                format!("安装 Kite {version} 并重启？"),
+                "Kite 将退出，平台安装助手会替换应用并在完成后重新启动。请先保存未保存的文档。",
+                "安装并重启",
+            )
+        };
+        let answers = [PromptButton::ok(action), PromptButton::cancel("取消")];
         let answer = window.prompt(PromptLevel::Warning, &message, Some(detail), &answers, cx);
         cx.spawn_in(window, async move |this, cx| {
             let Ok(choice) = answer.await else {
@@ -3592,7 +3604,7 @@ impl SettingsWindow {
                     .min_w_0()
                     .gap_1()
                     .child(div().text_sm().font_medium().child(if ready {
-                        format!("Kite {version} 已准备好，重启以更新")
+                        format!("Kite {version} 已准备好，可安装更新")
                     } else {
                         format!("Kite {version} 可用")
                     }))
