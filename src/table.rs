@@ -443,6 +443,13 @@ const PRESENTATION_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-
 const MARKDOWN_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-markdown.svg");
 const MINDMAP_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-mindmap.svg");
 const EXECUTABLE_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-executable.svg");
+const CONFIG_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-config.svg");
+const FONT_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-font.svg");
+const DATABASE_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-database.svg");
+const DESIGN_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-design.svg");
+const THREE_D_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-3d.svg");
+const DISK_IMAGE_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-disk-image.svg");
+const CERTIFICATE_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-certificate.svg");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FileIconKind {
@@ -461,6 +468,13 @@ pub(crate) enum FileIconKind {
     Markdown,
     Mindmap,
     Executable,
+    Config,
+    Font,
+    Database,
+    Design,
+    ThreeD,
+    DiskImage,
+    Certificate,
 }
 
 impl FileIconKind {
@@ -475,27 +489,47 @@ impl FileIconKind {
     fn for_extension(extension: &str) -> Self {
         match extension {
             "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "bmp" | "ico" | "avif" | "heic"
-            | "tif" | "tiff" => Self::Image,
-            "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma" | "ape" => Self::Audio,
-            "mp4" | "mkv" | "mov" | "avi" | "webm" | "m4v" | "wmv" | "flv" | "mpeg" | "mpg" => {
-                Self::Video
-            }
+            | "tif" | "tiff" | "raw" | "cr2" | "cr3" | "nef" | "arw" | "dng" => Self::Image,
+            "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma" | "ape" | "aiff"
+            | "aif" | "alac" | "mid" | "midi" => Self::Audio,
+            "mp4" | "mkv" | "mov" | "avi" | "webm" | "m4v" | "wmv" | "flv" | "mpeg" | "mpg"
+            | "3gp" | "m2ts" | "vob" | "ogv" => Self::Video,
             "zip" | "7z" | "rar" | "tar" | "gz" | "bz2" | "xz" | "zst" | "tgz" | "apk" | "aab"
-            | "hap" | "hsp" | "ipa" => Self::Archive,
-            "rs" | "py" | "js" | "ts" | "tsx" | "jsx" | "html" | "css" | "c" | "cpp" | "h"
-            | "cs" | "java" | "go" | "kt" | "sh" | "bash" | "zsh" | "ps1" | "bat" | "cmd"
-            | "swift" | "rb" | "php" | "lua" | "sql" | "r" | "dart" | "vue" | "svelte" | "xml"
-            | "json" | "toml" | "yaml" | "yml" | "ini" | "cfg" | "conf" | "env" => Self::Code,
+            | "hap" | "hsp" | "ipa" | "bz" | "z" | "zstd" | "tbz" | "tbz2" | "txz" | "cab"
+            | "jar" | "war" | "ear" | "nupkg" | "vsix" | "xpi" | "crx" | "whl" => Self::Archive,
+            "rs" | "py" | "js" | "ts" | "tsx" | "jsx" | "mjs" | "cjs" | "mts" | "cts" | "html"
+            | "css" | "scss" | "sass" | "less" | "c" | "cpp" | "cc" | "h" | "hpp" | "cs"
+            | "java" | "go" | "kt" | "sh" | "bash" | "zsh" | "ps1" | "bat" | "cmd" | "swift"
+            | "rb" | "php" | "lua" | "r" | "dart" | "vue" | "svelte" | "xml" => Self::Code,
+            "json" | "jsonc" | "toml" | "yaml" | "yml" | "ini" | "cfg" | "conf" | "env"
+            | "properties" | "plist" | "prefs" | "reg" => Self::Config,
             "pdf" => Self::Pdf,
-            "doc" | "docx" | "odt" | "rtf" | "pages" | "wps" => Self::Document,
-            "xls" | "xlsx" | "xlsm" | "ods" | "numbers" | "csv" | "tsv" => Self::Spreadsheet,
-            "ppt" | "pptx" | "odp" | "key" => Self::Presentation,
-            "md" | "markdown" | "mdx" => Self::Markdown,
-            "xmind" | "mm" | "freemind" | "opml" | "opmlm" => Self::Mindmap,
-            "exe" | "msi" | "dll" | "dmg" | "pkg" | "appimage" | "deb" | "rpm" | "app" => {
-                Self::Executable
+            "doc" | "docx" | "odt" | "rtf" | "pages" | "wps" | "epub" | "mobi" | "azw3" => {
+                Self::Document
             }
-            "txt" | "log" | "tex" | "epub" => Self::Text,
+            "xls" | "xlsx" | "xlsm" | "xlsb" | "ods" | "numbers" | "csv" | "tsv" | "gnumeric" => {
+                Self::Spreadsheet
+            }
+            "ppt" | "pptx" | "pps" | "ppsx" | "odp" | "key" | "show" => Self::Presentation,
+            "md" | "markdown" | "mdx" | "mdown" | "mkd" => Self::Markdown,
+            "xmind" | "mm" | "freemind" | "opml" | "opmlm" | "mmp" | "xmindzen" => Self::Mindmap,
+            "exe" | "msi" | "dll" | "so" | "dylib" | "bin" | "pkg" | "appimage" | "deb" | "rpm"
+            | "app" => Self::Executable,
+            "ttf" | "otf" | "ttc" | "woff" | "woff2" | "eot" | "fon" | "pfb" | "pfa" => Self::Font,
+            "db" | "db3" | "sqlite" | "sqlite3" | "mdb" | "accdb" | "dbf" | "realm" | "sql" => {
+                Self::Database
+            }
+            "psd" | "psb" | "ai" | "eps" | "sketch" | "fig" | "xd" | "indd" | "idml"
+            | "afdesign" | "afphoto" | "procreate" | "cdr" => Self::Design,
+            "obj" | "fbx" | "stl" | "glb" | "gltf" | "blend" | "dae" | "3ds" | "ply" | "usd"
+            | "usdz" | "3mf" => Self::ThreeD,
+            "iso" | "img" | "dmg" | "vhd" | "vhdx" | "vmdk" | "qcow2" | "toast" | "vdi" => {
+                Self::DiskImage
+            }
+            "pem" | "crt" | "cer" | "der" | "p12" | "pfx" | "gpg" | "pgp" | "asc" | "kdbx"
+            | "jks" | "keystore" => Self::Certificate,
+            "txt" | "log" | "tex" | "rst" | "adoc" | "nfo" | "sub" | "srt" | "vtt" | "ass"
+            | "ssa" => Self::Text,
             _ => Self::GenericFile,
         }
     }
@@ -517,6 +551,13 @@ impl FileIconKind {
             Self::Markdown => MARKDOWN_FILE_ICON,
             Self::Mindmap => MINDMAP_FILE_ICON,
             Self::Executable => EXECUTABLE_FILE_ICON,
+            Self::Config => CONFIG_FILE_ICON,
+            Self::Font => FONT_FILE_ICON,
+            Self::Database => DATABASE_FILE_ICON,
+            Self::Design => DESIGN_FILE_ICON,
+            Self::ThreeD => THREE_D_FILE_ICON,
+            Self::DiskImage => DISK_IMAGE_FILE_ICON,
+            Self::Certificate => CERTIFICATE_FILE_ICON,
         }
     }
 }
@@ -567,6 +608,13 @@ pub(crate) fn icon_color_for_kind(kind: FileIconKind, cx: &App) -> Hsla {
             FileIconKind::Markdown => rgb(0xb49aff).into(),
             FileIconKind::Mindmap => rgb(0x50c8e8).into(),
             FileIconKind::Executable => rgb(0xc59bff).into(),
+            FileIconKind::Config => rgb(0x8ea7c7).into(),
+            FileIconKind::Font => rgb(0xf28ad0).into(),
+            FileIconKind::Database => rgb(0x52c7d6).into(),
+            FileIconKind::Design => rgb(0xf27aa8).into(),
+            FileIconKind::ThreeD => rgb(0x9b9cff).into(),
+            FileIconKind::DiskImage => rgb(0x78a9e8).into(),
+            FileIconKind::Certificate => rgb(0x6bd6ad).into(),
             FileIconKind::GenericFile => unreachable!(),
         }
     } else {
@@ -585,6 +633,13 @@ pub(crate) fn icon_color_for_kind(kind: FileIconKind, cx: &App) -> Hsla {
             FileIconKind::Markdown => rgb(0x6d4ae0).into(),
             FileIconKind::Mindmap => rgb(0x0891b2).into(),
             FileIconKind::Executable => rgb(0x7c3aed).into(),
+            FileIconKind::Config => rgb(0x4f6b8a).into(),
+            FileIconKind::Font => rgb(0xb83b93).into(),
+            FileIconKind::Database => rgb(0x0b7a8c).into(),
+            FileIconKind::Design => rgb(0xb83c72).into(),
+            FileIconKind::ThreeD => rgb(0x4f46e5).into(),
+            FileIconKind::DiskImage => rgb(0x3b6ea8).into(),
+            FileIconKind::Certificate => rgb(0x1f8a70).into(),
             FileIconKind::GenericFile => unreachable!(),
         }
     }
@@ -640,7 +695,7 @@ mod tests {
         assert_eq!(FileIconKind::for_extension("mp4"), FileIconKind::Video);
         assert_eq!(FileIconKind::for_extension("hap"), FileIconKind::Archive);
         assert_eq!(FileIconKind::for_extension("rs"), FileIconKind::Code);
-        assert_eq!(FileIconKind::for_extension("json"), FileIconKind::Code);
+        assert_eq!(FileIconKind::for_extension("json"), FileIconKind::Config);
         assert_eq!(FileIconKind::for_extension("md"), FileIconKind::Markdown);
         assert_eq!(FileIconKind::for_extension("pdf"), FileIconKind::Pdf);
         assert_eq!(FileIconKind::for_extension("docx"), FileIconKind::Document);
@@ -654,6 +709,18 @@ mod tests {
         );
         assert_eq!(FileIconKind::for_extension("xmind"), FileIconKind::Mindmap);
         assert_eq!(FileIconKind::for_extension("exe"), FileIconKind::Executable);
+        assert_eq!(FileIconKind::for_extension("woff2"), FileIconKind::Font);
+        assert_eq!(
+            FileIconKind::for_extension("sqlite3"),
+            FileIconKind::Database
+        );
+        assert_eq!(FileIconKind::for_extension("sketch"), FileIconKind::Design);
+        assert_eq!(FileIconKind::for_extension("glb"), FileIconKind::ThreeD);
+        assert_eq!(FileIconKind::for_extension("iso"), FileIconKind::DiskImage);
+        assert_eq!(
+            FileIconKind::for_extension("pem"),
+            FileIconKind::Certificate
+        );
         assert_eq!(FileIconKind::for_extension(""), FileIconKind::GenericFile);
     }
 
@@ -695,6 +762,13 @@ mod tests {
             FileIconKind::Markdown,
             FileIconKind::Mindmap,
             FileIconKind::Executable,
+            FileIconKind::Config,
+            FileIconKind::Font,
+            FileIconKind::Database,
+            FileIconKind::Design,
+            FileIconKind::ThreeD,
+            FileIconKind::DiskImage,
+            FileIconKind::Certificate,
         ];
 
         for (index, left) in kinds.iter().enumerate() {
