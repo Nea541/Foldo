@@ -72,11 +72,11 @@ jobs:
     needs: gate-linux
     uses: ./.github/workflows/release-performance.yml
 
-  build-windows:
-    name: Build Windows release
+  test-windows:
+    name: Test Windows GPUI release
     needs: gate-linux
     runs-on: windows-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -95,6 +95,36 @@ jobs:
           CARGO_PROFILE_TEST_OPT_LEVEL: "0"
           RUST_MIN_STACK: "33554432"
         run: cargo test --locked --features windows-ui --bin kite-explorer -- --test-threads=1
+
+  build-windows:
+    name: Build Windows release
+    needs: gate-linux
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Cache Rust artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Cache pinned Kensaku sidecars
+        uses: actions/cache@v4
+        with:
+          path: vendor/kensaku
+          key: kensaku-sidecars-${{ runner.os }}-${{ hashFiles('scripts/kensaku/build_sidecars.py') }}
+          restore-keys: |
+            kensaku-sidecars-${{ runner.os }}-
 
       - name: Build Windows package
         shell: pwsh
@@ -171,6 +201,7 @@ jobs:
     needs:
       - gate-linux
       - release-performance
+      - test-windows
       - build-windows
       - build-macos
     runs-on: ubuntu-latest

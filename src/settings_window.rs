@@ -504,6 +504,10 @@ fn agent_working_directory_button(
         .into_any_element()
 }
 
+struct SettingsSidebarDragState {
+    should_move: bool,
+}
+
 pub(crate) struct SettingsWindow {
     main_app: Entity<KiteApp>,
     page: SettingsPage,
@@ -1067,11 +1071,13 @@ impl SettingsWindow {
         }
     }
 
-    fn render_sidebar(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn render_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let drag_state =
+            window.use_state(cx, |_, _| SettingsSidebarDragState { should_move: false });
         let muted = cx.theme().muted_foreground;
         let top = v_flex()
             .w_full()
-            .pt(px(crate::gpui_theme::WINDOW_TOP_BAR_HEIGHT + 4.))
+            .pt(px(4.))
             .pb(px(10.))
             .child(self.render_sidebar_section(
                 "应用",
@@ -1117,6 +1123,34 @@ impl SettingsWindow {
             .border_r_1()
             .border_color(crate::gpui_theme::settings_divider(cx))
             .bg(crate::gpui_theme::settings_sidebar_surface(cx))
+            .child(
+                div()
+                    .h(px(crate::gpui_theme::WINDOW_TOP_BAR_HEIGHT))
+                    .w_full()
+                    .flex_shrink_0()
+                    .window_control_area(WindowControlArea::Drag)
+                    .on_mouse_down_out(window.listener_for(&drag_state, |state, _, _, _| {
+                        state.should_move = false;
+                    }))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        window.listener_for(&drag_state, |state, _, _, _| {
+                            state.should_move = true;
+                        }),
+                    )
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        window.listener_for(&drag_state, |state, _, _, _| {
+                            state.should_move = false;
+                        }),
+                    )
+                    .on_mouse_move(window.listener_for(&drag_state, |state, _, window, _| {
+                        if state.should_move {
+                            state.should_move = false;
+                            window.start_window_move();
+                        }
+                    })),
+            )
             .child(
                 div()
                     .flex_1()
@@ -3864,7 +3898,7 @@ impl Render for SettingsWindow {
                     .items_center()
                     .child(self.render_header(cx)),
             );
-        let sidebar = self.render_sidebar(cx);
+        let sidebar = self.render_sidebar(window, cx);
         let page = self.render_page(window, cx);
         let content = h_flex()
             .size_full()

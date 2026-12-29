@@ -184,7 +184,8 @@ opt-level = 1
 opt-level = 3
 
 [profile.release]
-codegen-units = 4
+# Keep thin LTO while allowing enough parallel codegen units for release builds.
+codegen-units = 16
 lto = "thin"
 panic = "abort"
 strip = "symbols"

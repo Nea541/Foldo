@@ -4,10 +4,15 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use futures_channel::mpsc::{self, UnboundedSender};
-use gpui_kit::component::button::Button;
+use gpui_kit::assets::IconName;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::progress::Progress;
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::tooltip::Tooltip;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Icon, Sizable as _, Size, StyledExt as _, TitleBar, h_flex,
+    v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use kite_core::core_api::{CoreClient, CoreError, CoreRequest, CoreResult, ExecutionContext};
@@ -29,6 +34,14 @@ impl FileOperationKind {
             Self::Copy => "复制",
             Self::Move => "移动",
             Self::Delete => "移到回收站",
+        }
+    }
+
+    fn icon(self) -> IconName {
+        match self {
+            Self::Copy => IconName::Copy,
+            Self::Move => IconName::ArrowRight,
+            Self::Delete => IconName::Trash,
         }
     }
 }
@@ -498,15 +511,14 @@ fn start_operation(
     let view_initial = initial.clone();
     let view_cancel_requested = cancel_requested.clone();
 
-    let options = WindowOptions {
-        titlebar: Some(TitlebarOptions {
-            title: Some(format!("Kite {}进度", kind.label()).into()),
-            ..Default::default()
-        }),
-        window_bounds: Some(WindowBounds::centered(size(px(600.), px(360.)), cx)),
-        window_min_size: Some(size(px(520.), px(340.))),
-        ..Default::default()
-    };
+    let mut options = TitleBar::window_options();
+    options.titlebar = Some(TitlebarOptions {
+        title: Some(format!("Kite {}进度", kind.label()).into()),
+        ..TitleBar::title_bar_options()
+    });
+    options.window_bounds = Some(WindowBounds::centered(size(px(560.), px(350.)), cx));
+    options.window_min_size = Some(size(px(480.), px(320.)));
+    options.window_background = WindowBackgroundAppearance::Blurred;
 
     if let Err(error) = gpui_kit::open_window(options, cx, move |_, cx| {
         cx.new(|cx| {
@@ -781,10 +793,13 @@ impl Render for FileOperationWindow {
             .as_deref()
             .map(Path::new)
             .or_else(|| self.sources.first().map(PathBuf::as_path));
-        let source_label = if self.sources.len() > 1 {
-            format!("源项目（共 {} 项）", self.sources.len())
-        } else {
-            "源项目".to_string()
+        let source_label = match (self.kind, self.sources.len() > 1) {
+            (FileOperationKind::Delete, true) => {
+                format!("要删除的项目（共 {} 项）", self.sources.len())
+            }
+            (FileOperationKind::Delete, false) => "要删除的项目".to_string(),
+            (_, true) => format!("源项目（共 {} 项）", self.sources.len()),
+            (_, false) => "源项目".to_string(),
         };
         let current_destination = self
             .snapshot
@@ -792,114 +807,267 @@ impl Render for FileOperationWindow {
             .current_destination
             .as_deref()
             .map(Path::new);
+        let destination = current_destination.or(self.destination.as_deref());
+        let content_surface = crate::gpui_theme::settings_content_surface(cx);
+        let titlebar_surface = crate::gpui_theme::settings_titlebar_surface(cx);
+        let card_surface = crate::gpui_theme::settings_card_surface(cx);
+        let card_border = crate::gpui_theme::settings_card_border(cx);
+        let divider = crate::gpui_theme::settings_divider(cx);
+        let success_color: Hsla = rgb(0x30a14e).into();
+        let accent = if failed {
+            theme.danger
+        } else if running {
+            theme.primary
+        } else {
+            success_color
+        };
+        let subtitle = if failed {
+            "请查看下方详情".to_string()
+        } else if running {
+            "可在后台继续运行".to_string()
+        } else if self.snapshot.is_cancelled() {
+            "操作已停止".to_string()
+        } else {
+            "操作已完成".to_string()
+        };
+        let amount = self.amount();
+        let error_message = self.error_message();
 
         v_flex()
             .size_full()
-            .px_5()
-            .py_4()
-            .gap_4()
-            .bg(theme.background)
+            .bg(content_surface)
             .text_color(theme.foreground)
             .child(
-                v_flex()
-                    .gap_3()
+                TitleBar::new()
+                    .w_full()
+                    .h(px(crate::gpui_theme::WINDOW_TOP_BAR_HEIGHT))
+                    .flex_shrink_0()
+                    .bg(titlebar_surface)
+                    .border_b_1()
+                    .border_color(card_border)
                     .child(
                         h_flex()
-                            .justify_between()
+                            .flex_1()
+                            .h_full()
+                            .gap(px(8.))
                             .items_center()
-                            .child(div().text_lg().font_semibold().child(self.status()))
+                            .child(
+                                Icon::new(self.kind.icon())
+                                    .size(px(14.))
+                                    .text_color(theme.muted_foreground),
+                            )
                             .child(
                                 div()
-                                    .px_2()
-                                    .py_1()
-                                    .rounded_md()
-                                    .bg(theme.muted)
-                                    .text_sm()
+                                    .text_size(px(12.5))
+                                    .font_medium()
                                     .text_color(theme.muted_foreground)
-                                    .child(self.kind.label()),
+                                    .child(format!("Kite {}进度", self.kind.label())),
                             ),
-                    )
-                    .child(
-                        Progress::new("file-operation-progress")
-                            .loading(running && percent.is_none())
-                            .value(percent.unwrap_or(0) as f32)
-                            .when(failed, |bar| bar.color(theme.danger))
-                            .accessibility_label(SharedString::from(format!(
-                                "{}进度",
-                                self.kind.label()
-                            ))),
-                    )
-                    .child(
-                        h_flex()
-                            .justify_between()
-                            .gap_2()
-                            .text_sm()
-                            .text_color(theme.muted_foreground)
-                            .child(div().child(self.amount()))
-                            .child(div().child(format!(
-                                "用时 {:02}:{:02}",
-                                elapsed / 60,
-                                elapsed % 60
-                            ))),
                     ),
             )
             .child(
                 v_flex()
-                    .gap_2()
-                    .border_t_1()
-                    .border_color(theme.border)
-                    .pt_3()
-                    .child(path_row(
-                        "file-operation-source",
-                        &source_label,
-                        source,
-                        theme.muted_foreground,
-                    ))
-                    .child(path_row(
-                        "file-operation-target",
-                        "目标",
-                        current_destination.or(self.destination.as_deref()),
-                        theme.muted_foreground,
-                    )),
-            )
-            .when_some(self.error_message(), |this, error| {
-                this.child(
-                    div()
-                        .id("file-operation-error")
-                        .flex_1()
-                        .min_h_0()
-                        .overflow_y_scroll()
-                        .text_sm()
-                        .text_color(if failed {
-                            theme.danger
-                        } else {
-                            theme.muted_foreground
-                        })
-                        .child(error),
-                )
-            })
-            .child(
-                h_flex()
-                    .mt_auto()
-                    .justify_end()
-                    .gap_2()
-                    .when(running, |this| {
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .gap(px(12.))
+                    .px(px(20.))
+                    .pt(px(16.))
+                    .pb(px(14.))
+                    .child(
+                        h_flex()
+                            .w_full()
+                            .items_center()
+                            .gap(px(12.))
+                            .child(
+                                div()
+                                    .size(px(40.))
+                                    .flex_shrink_0()
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(px(10.))
+                                    .bg(accent.opacity(0.12))
+                                    .child(
+                                        Icon::new(self.kind.icon())
+                                            .size(px(20.))
+                                            .text_color(accent),
+                                    ),
+                            )
+                            .child(
+                                v_flex()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .gap(px(2.))
+                                    .child(
+                                        div()
+                                            .truncate()
+                                            .text_size(px(16.))
+                                            .font_semibold()
+                                            .text_color(theme.foreground)
+                                            .child(self.status()),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.))
+                                            .text_color(theme.muted_foreground)
+                                            .child(subtitle),
+                                    ),
+                            )
+                            .when_some(percent, |this, percent| {
+                                this.child(
+                                    div()
+                                        .flex_shrink_0()
+                                        .text_size(px(22.))
+                                        .font_semibold()
+                                        .text_color(if failed {
+                                            theme.danger
+                                        } else {
+                                            theme.foreground
+                                        })
+                                        .child(format!("{percent}%")),
+                                )
+                            }),
+                    )
+                    .child(
+                        v_flex()
+                            .w_full()
+                            .gap(px(10.))
+                            .rounded(px(12.))
+                            .border_1()
+                            .border_color(card_border)
+                            .bg(card_surface)
+                            .px(px(14.))
+                            .py(px(12.))
+                            .child(
+                                Progress::new("file-operation-progress")
+                                    .loading(running && percent.is_none())
+                                    .value(percent.unwrap_or(0) as f32)
+                                    .color(if failed { theme.danger } else { theme.primary })
+                                    .with_size(Size::Small)
+                                    .accessibility_label(SharedString::from(format!(
+                                        "{}进度",
+                                        self.kind.label()
+                                    ))),
+                            )
+                            .child(
+                                h_flex()
+                                    .w_full()
+                                    .justify_between()
+                                    .gap(px(12.))
+                                    .text_size(px(11.5))
+                                    .text_color(theme.muted_foreground)
+                                    .child(div().min_w_0().truncate().child(amount))
+                                    .child(div().flex_shrink_0().child(format!(
+                                        "用时 {:02}:{:02}",
+                                        elapsed / 60,
+                                        elapsed % 60
+                                    ))),
+                            ),
+                    )
+                    .child(
+                        v_flex()
+                            .w_full()
+                            .gap(px(8.))
+                            .rounded(px(12.))
+                            .border_1()
+                            .border_color(card_border)
+                            .bg(card_surface)
+                            .px(px(14.))
+                            .py(px(10.))
+                            .child(path_row(
+                                "file-operation-source",
+                                &source_label,
+                                source,
+                                theme.muted_foreground,
+                            ))
+                            .when(
+                                destination.is_some() || self.kind != FileOperationKind::Delete,
+                                |this| {
+                                    this.child(div().h(px(1.)).w_full().bg(divider)).child(
+                                        path_row(
+                                            "file-operation-target",
+                                            "目标",
+                                            destination,
+                                            theme.muted_foreground,
+                                        ),
+                                    )
+                                },
+                            ),
+                    )
+                    .when_some(error_message, |this, error| {
                         this.child(
-                            Button::new("file-operation-cancel")
-                                .outline()
-                                .label(if self.cancelling {
-                                    "取消中…"
-                                } else {
-                                    "取消"
-                                })
-                                .disabled(self.cancelling)
-                                .on_click(cx.listener(|this, _, _, cx| this.request_cancel(cx))),
+                            v_flex()
+                                .w_full()
+                                .max_h(px(64.))
+                                .overflow_y_scrollbar()
+                                .rounded(px(10.))
+                                .border_1()
+                                .border_color(accent.opacity(0.24))
+                                .bg(accent.opacity(0.08))
+                                .px(px(12.))
+                                .py(px(9.))
+                                .gap(px(5.))
+                                .child(
+                                    h_flex()
+                                        .w_full()
+                                        .gap(px(6.))
+                                        .items_start()
+                                        .child(
+                                            Icon::new(if failed {
+                                                IconName::CircleAlert
+                                            } else {
+                                                IconName::Info
+                                            })
+                                            .size(px(13.))
+                                            .mt(px(1.))
+                                            .text_color(accent),
+                                        )
+                                        .child(
+                                            div()
+                                                .flex_1()
+                                                .min_w_0()
+                                                .text_size(px(11.5))
+                                                .line_height(relative(1.35))
+                                                .text_color(if failed {
+                                                    theme.danger
+                                                } else {
+                                                    theme.muted_foreground
+                                                })
+                                                .child(error),
+                                        ),
+                                ),
                         )
                     })
                     .child(
-                        Button::new("file-operation-close")
-                            .label(if running { "隐藏" } else { "关闭" })
-                            .on_click(|_, window, _| window.remove_window()),
+                        h_flex()
+                            .mt_auto()
+                            .w_full()
+                            .justify_end()
+                            .gap(px(8.))
+                            .when(running, |this| {
+                                this.child(
+                                    Button::new("file-operation-cancel")
+                                        .small()
+                                        .outline()
+                                        .label(if self.cancelling {
+                                            "取消中…"
+                                        } else {
+                                            "取消"
+                                        })
+                                        .disabled(self.cancelling)
+                                        .on_click(
+                                            cx.listener(|this, _, _, cx| this.request_cancel(cx)),
+                                        ),
+                                )
+                            })
+                            .child(
+                                Button::new("file-operation-close")
+                                    .small()
+                                    .primary()
+                                    .label(if running { "隐藏" } else { "关闭" })
+                                    .on_click(|_, window, _| window.remove_window()),
+                            ),
                     ),
             )
     }
@@ -910,23 +1078,24 @@ fn path_row(id: &'static str, label: &str, path: Option<&Path>, muted: Hsla) -> 
     let path = SharedString::from(
         path.map_or_else(|| "正在确定…".to_owned(), |path| path.display().to_string()),
     );
-    h_flex()
-        .items_center()
-        .gap_3()
-        .text_sm()
+    v_flex()
+        .w_full()
+        .min_w_0()
+        .gap(px(2.))
         .child(
             div()
-                .w(px(88.))
-                .flex_shrink_0()
+                .text_size(px(10.5))
+                .font_medium()
                 .text_color(muted)
                 .child(label),
         )
         .child(
             div()
                 .id(id)
-                .flex_1()
+                .w_full()
                 .min_w_0()
                 .truncate()
+                .text_size(px(12.))
                 .child(path.clone())
                 .tooltip(move |window, cx| Tooltip::new(path.clone()).build(window, cx)),
         )

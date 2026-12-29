@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import platform
 import shutil
@@ -17,6 +18,7 @@ from pathlib import Path
 COMMIT = "919775155b24794f88171a3e29fa44e029d00536"
 RELEASE = "v1.0.16"
 SOURCE_URL = f"https://codeload.github.com/yjid/kensaku/tar.gz/{COMMIT}"
+BUILD_MANIFEST = ".build-manifest.json"
 CLI_ASSETS = {
     "windows-x86_64": (
         "kensaku-cli-windows-x86_64.exe",
@@ -39,6 +41,63 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def read_build_manifest(path: Path) -> dict[str, object] | None:
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return manifest if isinstance(manifest, dict) else None
+
+
+def write_build_manifest(
+    path: Path,
+    *,
+    target: str,
+    cli_path: Path,
+    daemon_path: Path,
+) -> None:
+    manifest = {
+        "schema_version": 1,
+        "commit": COMMIT,
+        "release": RELEASE,
+        "target": target,
+        "cli": cli_path.name,
+        "cli_sha256": sha256(cli_path),
+        "daemon": daemon_path.name,
+        "daemon_sha256": sha256(daemon_path),
+    }
+    path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def cached_daemon_is_valid(
+    manifest_path: Path,
+    *,
+    target: str,
+    cli_path: Path,
+    daemon_path: Path,
+    license_path: Path,
+) -> bool:
+    if not daemon_path.is_file() or not license_path.is_file():
+        return False
+    manifest = read_build_manifest(manifest_path)
+    if manifest is None:
+        return False
+    expected = {
+        "schema_version": 1,
+        "commit": COMMIT,
+        "release": RELEASE,
+        "target": target,
+        "cli": cli_path.name,
+        "cli_sha256": sha256(cli_path),
+        "daemon": daemon_path.name,
+        "daemon_sha256": sha256(daemon_path),
+    }
+    return manifest == expected
 
 
 def download(url: str, destination: Path) -> None:
@@ -107,6 +166,22 @@ def main() -> int:
     if os.name != "nt":
         cli_path.chmod(0o755)
 
+    daemon_name = "kensaku-daemon.exe" if key == "windows-x86_64" else "kensaku-daemon"
+    daemon_path = output / daemon_name
+    license_path = output / "KENSAKU_LICENSE"
+    manifest_path = output / BUILD_MANIFEST
+    if cached_daemon_is_valid(
+        manifest_path,
+        target=key,
+        cli_path=cli_path,
+        daemon_path=daemon_path,
+        license_path=license_path,
+    ):
+        print(f"reusing cached Kensaku sidecar: {daemon_path}", flush=True)
+        print(f"CLI: {cli_path}", flush=True)
+        print(f"daemon: {daemon_path}", flush=True)
+        return 0
+
     archive = work / "kensaku-source.tar.gz"
     if not archive.is_file():
         print(f"download {SOURCE_URL}", flush=True)
@@ -128,17 +203,21 @@ def main() -> int:
         cwd=root,
         check=True,
     )
-    daemon_name = "kensaku-daemon.exe" if key == "windows-x86_64" else "kensaku-daemon"
     built = source / "cli" / "target" / "release" / daemon_name
     if not built.is_file():
         raise RuntimeError(f"Kensaku daemon was not built: {built}")
-    destination = output / daemon_name
-    shutil.copy2(built, destination)
+    shutil.copy2(built, daemon_path)
     if os.name != "nt":
-        destination.chmod(0o755)
-    shutil.copy2(source / "LICENSE", output / "KENSAKU_LICENSE")
+        daemon_path.chmod(0o755)
+    shutil.copy2(source / "LICENSE", license_path)
+    write_build_manifest(
+        manifest_path,
+        target=key,
+        cli_path=cli_path,
+        daemon_path=daemon_path,
+    )
     print(f"CLI: {cli_path}", flush=True)
-    print(f"daemon: {destination}", flush=True)
+    print(f"daemon: {daemon_path}", flush=True)
     return 0
 
 

@@ -2600,12 +2600,16 @@ impl KiteWindow {
         });
     }
 
-    fn render_sidebar_element(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn render_sidebar_element(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let view = self.active_files_view()?.clone();
         if !view.read(cx).sidebar_visible() {
             return None;
         }
-        Some(view.update(cx, |view, cx| view.render_sidebar_panel(cx)))
+        Some(view.update(cx, |view, cx| view.render_sidebar_panel(window, cx)))
     }
 
     fn render_files_workspace(
@@ -3083,7 +3087,7 @@ impl Render for KiteWindow {
             + crate::gpui_theme::WORKSPACE_PADDING;
         let inspector_overlay_bottom =
             crate::gpui_theme::STATUS_BAR_HEIGHT + crate::gpui_theme::WORKSPACE_PADDING;
-        let sidebar = self.render_sidebar_element(cx);
+        let sidebar = self.render_sidebar_element(window, cx);
         let staging =
             staging_column_visible.then(|| self.render_staging_shelf(sidebar_visible, cx));
         let inspector_column = inspector_column_visible.then(|| self.render_inspector_column(cx));

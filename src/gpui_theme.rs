@@ -190,6 +190,18 @@ pub(crate) fn apply_theme(mode: ThemeMode, window: Option<&mut Window>, cx: &mut
             theme.colors.scrollbar_thumb = rgba(0x00000033).into();
             theme.colors.scrollbar_thumb_hover = rgba(0x00000059).into();
         }
+
+        // Resolved component tokens are not recomputed when application colors
+        // are overridden. Keep filled primary buttons aligned with the theme's
+        // Apple-blue accent instead of falling back to the stock dark token.
+        theme.colors.button_primary = theme.colors.primary;
+        theme.colors.button_primary_hover = theme.colors.primary_hover;
+        theme.colors.button_primary_active = theme.colors.primary_active;
+        theme.colors.button_primary_foreground = theme.colors.primary_foreground;
+        theme.tokens.button_primary = theme.colors.primary.into();
+        theme.tokens.button_primary_hover = theme.colors.primary_hover.into();
+        theme.tokens.button_primary_active = theme.colors.primary_active.into();
+        theme.tokens.button_primary_foreground = theme.colors.primary_foreground.into();
     });
 }
 

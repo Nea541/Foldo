@@ -260,6 +260,10 @@ impl SidebarIcon {
     }
 }
 
+struct SidebarWindowDragState {
+    should_move: bool,
+}
+
 #[derive(Clone)]
 struct SidebarItem {
     id: SharedString,
@@ -2691,7 +2695,14 @@ impl KiteApp {
         self.search_truncated = false;
         self.address_editing = false;
         self.search_visible = false;
-        if self.view_mode == ViewMode::List {
+        // The table swaps its whole body for a skeleton whenever `loading` is
+        // true. Keep the current rows visible during in-place navigation so a
+        // folder switch never flashes a blank/skeleton table and then tears
+        // back to the new directory. Only initial or empty tables need a
+        // loading placeholder.
+        let show_table_loading = self.view_mode == ViewMode::List
+            && (initial_load || self.table.read(cx).delegate().entries().is_empty());
+        if show_table_loading {
             self.table.update(cx, |state, _| {
                 state.delegate_mut().set_loading(true);
             });
@@ -3622,19 +3633,42 @@ impl KiteApp {
         let inherited_git_available = inherited.is_some_and(|pane| pane.git_available);
         let inherited_svn_available = inherited.is_some_and(|pane| pane.svn_available);
         let final_index = chain.len() - 1;
+        let keep = common.min(final_index);
+        let preferences = ui_preferences::load_ui_preferences();
+        let final_rule = preferences.column_view_rule(&root);
+        let mut final_pane = ColumnPane::new(
+            root.clone(),
+            entries,
+            skipped,
+            false,
+            git_available_for_view,
+            svn_available_for_view,
+            final_rule,
+        );
+        final_pane.vcs_revision = vcs_revision;
 
-        self.column_panes.truncate(common);
-        for (index, path) in chain.iter().enumerate().skip(common) {
+        // Keep the already-loaded prefix intact and materialize the destination
+        // pane immediately from the directory snapshot. Previously this pushed
+        // an empty final pane and waited for another background round-trip,
+        // which produced an empty-column flash on every folder switch.
+        self.column_panes.truncate(keep);
+        for path in chain
+            .iter()
+            .skip(keep)
+            .take(final_index.saturating_sub(keep))
+        {
             self.column_panes.push(ColumnPane::new(
                 path.clone(),
                 Vec::new(),
                 0,
-                index != final_index,
+                true,
                 inherited_git_available,
                 inherited_svn_available,
                 ColumnViewRule::default(),
             ));
         }
+        self.column_panes.push(final_pane);
+        self._column_task = Task::ready(());
         self.sync_directory_watchers();
         for index in 0..self.column_panes.len().saturating_sub(1) {
             let child_path = self.column_panes[index + 1].path.clone();
@@ -3647,68 +3681,53 @@ impl KiteApp {
         self.column_scroll_pending = true;
         self.path_bar_scroll_pending = true;
 
-        let final_path = chain[final_index].clone();
-        let load_paths = (common..final_index)
-            .map(|index| (index, chain[index].clone()))
+        let load_specs = (keep..final_index)
+            .map(|index| {
+                let path = chain[index].clone();
+                let rule = preferences.column_view_rule(&path);
+                (index, path, rule)
+            })
             .collect::<Vec<_>>();
-        self._column_task = cx.spawn_in(window, async move |this, cx| {
-            let (final_pane, loaded) = cx
-                .background_spawn(async move {
-                    let preferences = ui_preferences::load_ui_preferences();
-                    let final_rule = preferences.column_view_rule(&final_path);
-                    let mut final_pane = ColumnPane::new(
-                        final_path,
-                        entries,
-                        skipped,
-                        false,
-                        git_available_for_view,
-                        svn_available_for_view,
-                        final_rule,
-                    );
-                    final_pane.vcs_revision = vcs_revision;
-                    let loaded = load_paths
-                        .into_iter()
-                        .map(|(index, path)| {
-                            let rule = preferences.column_view_rule(&path);
-                            (index, load_column_pane(path, rule))
-                        })
-                        .collect::<Vec<_>>();
-                    (final_pane, loaded)
-                })
-                .await;
-            let _ = this.update_in(cx, |this, window, cx| {
-                if this.column_generation != generation {
-                    return;
-                }
-                for (index, pane) in loaded {
-                    if let Some(slot) = this.column_panes.get_mut(index) {
-                        *slot = pane;
+        if !load_specs.is_empty() {
+            self._column_task = cx.spawn_in(window, async move |this, cx| {
+                let loaded = cx
+                    .background_spawn(async move {
+                        load_specs
+                            .into_iter()
+                            .map(|(index, path, rule)| (index, load_column_pane(path, rule)))
+                            .collect::<Vec<_>>()
+                    })
+                    .await;
+                let _ = this.update_in(cx, |this, _window, cx| {
+                    if this.column_generation != generation {
+                        return;
                     }
-                }
-                if let Some(slot) = this.column_panes.get_mut(final_index) {
-                    *slot = final_pane;
-                }
-                this.sync_directory_watchers();
-                for index in 0..this.column_panes.len().saturating_sub(1) {
-                    let child_path = this.column_panes[index + 1].path.clone();
-                    this.column_panes[index].set_single_selection(child_path);
-                }
-                if let Some(last) = this.column_panes.last_mut() {
-                    last.clear_selection();
-                }
-                this.column_selected_path = None;
-                this.column_scroll_pending = true;
-                this.path_bar_scroll_pending = true;
-                if let Some((path, open_pending_file)) = pending_file.as_ref()
-                    && this.select_loaded_file(path, cx)
-                    && *open_pending_file
-                {
-                    this.open_path(path.clone(), window, cx);
-                }
-                this.refresh_vcs_statuses(this.current_dir.clone(), cx);
-                cx.notify();
+                    for (index, pane) in loaded {
+                        if let Some(slot) = this.column_panes.get_mut(index) {
+                            *slot = pane;
+                        }
+                    }
+                    this.sync_directory_watchers();
+                    for index in 0..this.column_panes.len().saturating_sub(1) {
+                        let child_path = this.column_panes[index + 1].path.clone();
+                        this.column_panes[index].set_single_selection(child_path);
+                    }
+                    this.column_scroll_pending = true;
+                    this.path_bar_scroll_pending = true;
+                    cx.notify();
+                });
             });
-        });
+        }
+
+        // The final pane is already complete, so selection and open handling do
+        // not need to wait for the prefix load to finish.
+        if let Some((path, open_pending_file)) = pending_file.as_ref()
+            && self.select_loaded_file(path, cx)
+            && *open_pending_file
+        {
+            self.open_path(path.clone(), window, cx);
+        }
+        self.refresh_vcs_statuses(self.current_dir.clone(), cx);
         cx.notify();
     }
 
@@ -7789,12 +7808,12 @@ impl KiteApp {
             .h(px(if storage_row {
                 STORAGE_SIDEBAR_ROW_HEIGHT
             } else {
-                32.
+                34.
             }))
             .w_full()
             .flex()
             .items_center()
-            .gap(px(8.))
+            .gap(px(10.))
             .px(px(8.))
             .when(storage_row, |this| this.py(px(5.)))
             .rounded(px(8.))
@@ -7803,7 +7822,7 @@ impl KiteApp {
             .text_color(fg)
             .when(active, |this| this.bg(active_bg))
             .when(!active, |this| this.hover(move |style| style.bg(hover_bg)))
-            .child(icon.into_icon().size(px(16.)).text_color(icon_color))
+            .child(icon.into_icon().size(px(20.)).text_color(icon_color))
             .child(main_content)
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 if is_directory {
@@ -7866,11 +7885,11 @@ impl KiteApp {
                 "portable-device-{}",
                 device.shell_path
             )))
-            .h(px(32.))
+            .h(px(34.))
             .w_full()
             .flex()
             .items_center()
-            .gap(px(8.))
+            .gap(px(10.))
             .px(px(8.))
             .rounded(px(8.))
             .cursor_pointer()
@@ -7878,7 +7897,7 @@ impl KiteApp {
             .text_color(cx.theme().foreground)
             .when(active, |this| this.bg(active_bg))
             .when(!active, |this| this.hover(move |style| style.bg(hover)))
-            .child(Icon::new(IconName::Usb).size(px(16.)).text_color(muted))
+            .child(Icon::new(IconName::Usb).size(px(20.)).text_color(muted))
             .child(
                 div()
                     .flex_1()
@@ -7910,7 +7929,8 @@ impl KiteApp {
             cx,
         );
     }
-    fn render_sidebar(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn render_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let drag_state = window.use_state(cx, |_, _| SidebarWindowDragState { should_move: false });
         let section_color = cx.theme().muted_foreground;
         let section_header = |label: &'static str, first: bool| {
             div()
@@ -8063,11 +8083,34 @@ impl KiteApp {
                     .px(px(8.))
                     .items_center()
                     .justify_end()
+                    .window_control_area(WindowControlArea::Drag)
+                    .on_mouse_down_out(window.listener_for(&drag_state, |state, _, _, _| {
+                        state.should_move = false;
+                    }))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        window.listener_for(&drag_state, |state, _, _, _| {
+                            state.should_move = true;
+                        }),
+                    )
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        window.listener_for(&drag_state, |state, _, _, _| {
+                            state.should_move = false;
+                        }),
+                    )
+                    .on_mouse_move(window.listener_for(&drag_state, |state, _, window, _| {
+                        if state.should_move {
+                            state.should_move = false;
+                            window.start_window_move();
+                        }
+                    }))
                     .child(
                         Button::new("sidebar-collapse")
                             .ghost()
                             .compact()
                             .icon(crate::kite_toolbar_icons::sidebar_left())
+                            .occlude()
                             .tooltip("隐藏侧边栏")
                             .accessibility_label("隐藏侧边栏")
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -8638,7 +8681,7 @@ impl KiteApp {
             .border_color(border)
             .child(
                 Icon::new(FileIconKind::Folder)
-                    .size(px(14.))
+                    .size(px(16.))
                     .text_color(folder_tint),
             )
             .child(
@@ -8773,7 +8816,7 @@ impl KiteApp {
                                             }
                                         },
                                     ))
-                                    .child(Icon::new(icon_kind).size(px(17.)).text_color(icon_tint))
+                                    .child(Icon::new(icon_kind).size(px(19.)).text_color(icon_tint))
                                     .child(
                                         div()
                                             .flex_1()
@@ -9753,7 +9796,7 @@ impl KiteApp {
             .items_center()
             .child(
                 folder_icon
-                    .size(px(12.))
+                    .size(px(15.))
                     .text_color(if focused { primary } else { muted }),
             )
             .child(
@@ -10359,12 +10402,12 @@ impl KiteApp {
                 .child(
                     h_flex()
                         .relative()
-                        .size(px(22.))
+                        .size(px(26.))
                         .items_center()
                         .justify_center()
                         .child(
                             Icon::new(entry_icon_kind(&entry))
-                                .size(px(20.))
+                                .size(px(24.))
                                 .text_color(icon_tint),
                         )
                         .when_some(icon_status, |this, status| {
@@ -13495,8 +13538,12 @@ impl KiteApp {
         self.embedded_in_window_shell = embedded;
     }
 
-    pub(crate) fn render_sidebar_panel(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        self.render_sidebar(cx)
+    pub(crate) fn render_sidebar_panel(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.render_sidebar(window, cx)
     }
 
     fn render_workspace_shell(
@@ -13609,7 +13656,7 @@ impl KiteApp {
         let workspace_banners = self.render_workspace_banners(cx);
 
         let show_sidebar = self.show_sidebar;
-        let sidebar = (include_sidebar && show_sidebar).then(|| self.render_sidebar(cx));
+        let sidebar = (include_sidebar && show_sidebar).then(|| self.render_sidebar(window, cx));
         let content_padding = if column_mode {
             crate::gpui_theme::COLUMN_VIEW_PADDING
         } else {
