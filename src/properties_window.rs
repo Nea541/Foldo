@@ -7,7 +7,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::{
-    ActiveTheme as _, Icon, Sizable as _, Size as ComponentSize, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, Sizable as _, Size as ComponentSize, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -17,6 +17,10 @@ use gpui_kit::*;
 #[cfg(test)]
 use std::prelude::v1::test;
 
+use crate::directory_properties::{
+    self as directory, ResourceCategory, ResourceNode, TreemapLayoutMode, TreemapNavigation,
+    TreemapRect,
+};
 use crate::table::{FileIconKind, icon_color_for_kind, icon_kind_for_path};
 use crate::windows_capability_ui::{
     self as capability, StorageVolume, VolumeKind, format_size_label, paths_equal,
@@ -104,8 +108,14 @@ struct PropertiesData {
 
 struct PropertiesWindow {
     data: PropertiesData,
+    root: Option<ResourceNode>,
     notice: Option<SharedString>,
     error: Option<SharedString>,
+    scan_summary: Option<SharedString>,
+    scan_error: Option<SharedString>,
+    scan_truncated: bool,
+    layout_mode: TreemapLayoutMode,
+    navigation: TreemapNavigation,
     scanning: bool,
     scan_generation: u64,
     _scan_task: Task<()>,
@@ -143,14 +153,16 @@ pub(crate) fn open_properties_window(path: PathBuf, cx: &mut App) -> Result<(), 
 
     let data = load_properties(&path);
     let title = properties_window_title(&data);
+    let preferred_size = properties_preferred_size(&data);
+    let minimum_size = properties_minimum_size(&data);
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(title.into()),
             ..Default::default()
         }),
         window_background: WindowBackgroundAppearance::Blurred,
-        window_bounds: Some(WindowBounds::centered(size(px(620.), px(660.)), cx)),
-        window_min_size: Some(size(px(500.), px(520.))),
+        window_bounds: Some(WindowBounds::centered(preferred_size, cx)),
+        window_min_size: Some(minimum_size),
         ..Default::default()
     };
     let (window, entity) = gpui_kit::open_window(options, cx, move |window, cx| {
@@ -169,10 +181,17 @@ pub(crate) fn open_properties_window(path: PathBuf, cx: &mut App) -> Result<(), 
 
 impl PropertiesWindow {
     fn new(data: PropertiesData, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let root_id = data.path.display().to_string();
         let mut this = Self {
             data,
+            root: None,
             notice: None,
             error: None,
+            scan_summary: None,
+            scan_error: None,
+            scan_truncated: false,
+            layout_mode: TreemapLayoutMode::Squarified,
+            navigation: TreemapNavigation::new(root_id),
             scanning: false,
             scan_generation: 0,
             _scan_task: Task::ready(()),
@@ -184,9 +203,15 @@ impl PropertiesWindow {
 
     fn set_target(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.data = load_properties(&path);
+        self.root = None;
         self.notice = None;
         self.error = None;
+        self.scan_summary = None;
+        self.scan_error = None;
+        self.scan_truncated = false;
         self.scanning = false;
+        self.navigation = TreemapNavigation::new(self.data.path.display().to_string());
+        window.resize(properties_preferred_size(&self.data));
         window.set_window_title(&properties_window_title(&self.data));
         self.start_directory_scan(cx);
         cx.notify();
@@ -194,23 +219,60 @@ impl PropertiesWindow {
 
     fn start_directory_scan(&mut self, cx: &mut Context<Self>) {
         self.scan_generation = self.scan_generation.wrapping_add(1);
-        if !self.data.is_directory || self.data.volume.is_some() || !self.data.exists {
+        if !self.data.is_directory || !self.data.exists {
             self.scanning = false;
+            self.root = None;
+            self.scan_summary = None;
+            self.scan_error = None;
+            self.scan_truncated = false;
             self._scan_task = Task::ready(());
             return;
         }
         self.scanning = true;
+        self.root = None;
+        self.scan_summary = None;
+        self.scan_error = None;
+        self.scan_truncated = false;
+        self.data.directory_usage = None;
         let path = self.data.path.clone();
         let generation = self.scan_generation;
         self._scan_task = cx.spawn(async move |this, cx| {
-            let usage = cx
-                .background_spawn(async move { scan_directory_usage(&path) })
+            let result = cx
+                .background_spawn(async move { directory::scan_directory_tree(&path) })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 if this.scan_generation != generation {
                     return;
                 }
-                this.data.directory_usage = Some(usage);
+                match result {
+                    Ok(snapshot) => {
+                        let root = snapshot.root;
+                        let usage = DirectoryUsage {
+                            total_bytes: root.byte_size,
+                            file_count: root.file_count,
+                            directory_count: root.directory_count(),
+                            unreadable_count: snapshot.skipped_entry_count,
+                        };
+                        this.navigation = TreemapNavigation::new(root.id.clone());
+                        this.data.directory_usage = Some(usage);
+                        let mut summary = format!("已扫描 {} 项", snapshot.scanned_entry_count);
+                        if snapshot.skipped_entry_count > 0 {
+                            summary
+                                .push_str(&format!(" · 跳过 {} 项", snapshot.skipped_entry_count));
+                        }
+                        if snapshot.truncated {
+                            summary.push_str(" · 已达到扫描上限");
+                        }
+                        this.scan_summary = Some(summary.into());
+                        this.scan_truncated = snapshot.truncated;
+                        this.root = Some(root);
+                        this.scan_error = None;
+                    }
+                    Err(error) => {
+                        this.root = None;
+                        this.scan_error = Some(error.into());
+                    }
+                }
                 this.scanning = false;
                 cx.notify();
             });
@@ -354,6 +416,919 @@ impl PropertiesWindow {
         )
     }
 
+    fn focused_node(&self) -> Option<&ResourceNode> {
+        let root = self.root.as_ref()?;
+        root.node(&self.navigation.focus_id).or(Some(root))
+    }
+
+    fn selected_node(&self) -> Option<&ResourceNode> {
+        let root = self.root.as_ref()?;
+        root.node(&self.navigation.selected_id)
+            .or_else(|| self.focused_node())
+    }
+
+    fn select_treemap_node(&mut self, node_id: String, click_count: usize, cx: &mut Context<Self>) {
+        let Some(root) = self.root.as_ref() else {
+            return;
+        };
+        let Some(node) = root.node(&node_id).cloned() else {
+            return;
+        };
+        if click_count >= 2 && node.has_children() {
+            self.navigation.focus_node(&node);
+        } else {
+            self.navigation.select(node_id);
+        }
+        self.notice = None;
+        cx.notify();
+    }
+
+    fn focus_selected_node(&mut self, cx: &mut Context<Self>) {
+        let Some(node) = self.selected_node().cloned() else {
+            return;
+        };
+        if self.navigation.focus_node(&node) {
+            self.notice = Some("已聚焦放大".into());
+        }
+        cx.notify();
+    }
+
+    fn drill_up_treemap(&mut self, cx: &mut Context<Self>) {
+        let Some(root) = self.root.as_ref() else {
+            return;
+        };
+        if self.navigation.drill_up(root) {
+            self.notice = None;
+        }
+        cx.notify();
+    }
+
+    fn reset_treemap(&mut self, cx: &mut Context<Self>) {
+        let Some(root) = self.root.as_ref() else {
+            return;
+        };
+        self.navigation.reset(root.id.clone());
+        self.notice = None;
+        cx.notify();
+    }
+
+    fn zoom_treemap_in(&mut self, cx: &mut Context<Self>) {
+        let candidate = self
+            .selected_node()
+            .filter(|node| node.id != self.navigation.focus_id && node.has_children())
+            .cloned()
+            .or_else(|| {
+                self.focused_node().and_then(|focus| {
+                    focus
+                        .children
+                        .iter()
+                        .find(|child| child.has_children())
+                        .cloned()
+                })
+            });
+        if let Some(node) = candidate {
+            self.navigation.focus_node(&node);
+        }
+        cx.notify();
+    }
+
+    fn render_breadcrumb(&self, root: &ResourceNode, cx: &mut Context<Self>) -> AnyElement {
+        let crumbs = root
+            .path_to(&self.navigation.focus_id)
+            .unwrap_or_else(|| vec![root.clone()]);
+        h_flex()
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .gap_0p5()
+            .children(crumbs.into_iter().enumerate().map(|(index, node)| {
+                let node_id = node.id.clone();
+                h_flex()
+                    .items_center()
+                    .gap_0p5()
+                    .when(index > 0, |this| {
+                        this.child(
+                            Icon::new(IconName::ChevronRight)
+                                .size(px(10.))
+                                .text_color(cx.theme().muted_foreground.opacity(0.7)),
+                        )
+                    })
+                    .child(
+                        Button::new(SharedString::from(format!(
+                            "treemap-breadcrumb-{index}-{node_id}"
+                        )))
+                        .ghost()
+                        .compact()
+                        .label(node.name.clone())
+                        .disabled(!node.has_children() && node.id != self.navigation.focus_id)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
+                                if let Some(node) = this
+                                    .root
+                                    .as_ref()
+                                    .and_then(|root| root.node(&node_id))
+                                    .cloned()
+                                    && node.has_children()
+                                {
+                                    this.navigation.focus_node(&node);
+                                    this.notice = None;
+                                    cx.notify();
+                                }
+                            },
+                        )),
+                    )
+                    .into_any_element()
+            }))
+            .into_any_element()
+    }
+
+    fn render_treemap_legend(&self, cx: &App) -> AnyElement {
+        h_flex()
+            .w_full()
+            .flex_wrap()
+            .items_center()
+            .gap_3()
+            .children(ResourceCategory::ALL.into_iter().map(|category| {
+                h_flex()
+                    .items_center()
+                    .gap_1()
+                    .child(
+                        div()
+                            .size(px(8.))
+                            .rounded(px(2.))
+                            .bg(resource_category_color(category, cx)),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(10.5))
+                            .text_color(cx.theme().muted_foreground)
+                            .child(category.title()),
+                    )
+                    .into_any_element()
+            }))
+            .into_any_element()
+    }
+
+    fn render_treemap_canvas(
+        &mut self,
+        root: &ResourceNode,
+        width: f32,
+        height: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let model = directory::render_treemap(
+            root,
+            &self.navigation.focus_id,
+            self.layout_mode,
+            self.navigation.visible_depth(),
+            TreemapRect::new(0.0, 0.0, width.max(1.0), height.max(1.0)),
+        );
+        let dark = cx.theme().mode.is_dark();
+        let selected_id = self.navigation.selected_id.clone();
+        let tile_border = if dark {
+            rgba(0x00000059).into()
+        } else {
+            rgba(0xFFFFFF99).into()
+        };
+        let mut canvas = div()
+            .id("kite-treemap-canvas")
+            .relative()
+            .w(px(width))
+            .h(px(height))
+            .flex_shrink_0()
+            .rounded(px(12.))
+            .overflow_hidden()
+            .bg(crate::gpui_theme::glass_surface(cx, false))
+            .border_1()
+            .border_color(crate::gpui_theme::glass_border(cx))
+            .on_scroll_wheel(cx.listener(|this, event: &ScrollWheelEvent, window, cx| {
+                let delta = event.delta.pixel_delta(window.line_height()).y.as_f32();
+                if delta > 0.0 {
+                    this.zoom_treemap_in(cx);
+                } else if delta < 0.0 {
+                    this.drill_up_treemap(cx);
+                }
+                cx.stop_propagation();
+            }));
+
+        for column in &model.columns {
+            let color = resource_category_color(column.category, cx);
+            let label = if column.rect.width >= 104.0 {
+                format!(
+                    "{} · {}",
+                    column.category.title(),
+                    format_size_label(column.byte_size)
+                )
+            } else {
+                column.category.title().to_string()
+            };
+            canvas = canvas.child(
+                h_flex()
+                    .absolute()
+                    .left(px(column.rect.x))
+                    .top(px(2.))
+                    .w(px(column.rect.width.max(1.0)))
+                    .h(px(16.))
+                    .items_center()
+                    .gap_1()
+                    .overflow_hidden()
+                    .child(div().size(px(6.)).rounded(px(2.)).bg(color))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(9.5))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(cx.theme().muted_foreground)
+                            .child(label),
+                    ),
+            );
+        }
+
+        for placement in &model.placements {
+            let is_selected = placement.node_id == selected_id;
+            let is_focus = placement.node_id == self.navigation.focus_id;
+            let width_px = placement.rect.width.max(1.0);
+            let height_px = placement.rect.height.max(1.0);
+            let alpha = (0.94 - placement.depth as f32 * 0.07).clamp(0.58, 0.94);
+            let fill = resource_category_color(placement.category, cx).opacity(alpha);
+            let label_color: Hsla = if dark {
+                rgba(0xFFFFFFFF).into()
+            } else {
+                rgba(0x0B1220).into()
+            };
+            let accessibility_label = format!(
+                "{}，{}，{}",
+                placement.name,
+                format_size_label(placement.byte_size),
+                placement.category.title()
+            );
+            let mut tile = v_flex()
+                .id(SharedString::from(format!(
+                    "kite-treemap-tile-{}",
+                    placement.node_id
+                )))
+                .absolute()
+                .left(px(placement.rect.x))
+                .top(px(placement.rect.y))
+                .w(px(width_px))
+                .h(px(height_px))
+                .overflow_hidden()
+                .rounded(px(if placement.depth == 0 { 8. } else { 3. }))
+                .bg(fill)
+                .border(px(if is_selected { 2. } else { 1. }))
+                .border_color(if is_selected {
+                    cx.theme().primary
+                } else if is_focus {
+                    cx.theme().foreground.opacity(0.55)
+                } else {
+                    tile_border
+                })
+                .aria_label(accessibility_label.clone());
+
+            if placement.has_children {
+                // Container tiles are visual backgrounds. Only their header is
+                // interactive so parent rectangles never steal clicks from the
+                // child tiles stacked above them.
+                let header_height: f32 = if placement.depth == 0 {
+                    17.0
+                } else if height_px > 90.0 {
+                    18.0
+                } else {
+                    13.0
+                };
+                if width_px >= 54.0 && height_px >= 20.0 {
+                    let label = if width_px >= 112.0 {
+                        format!(
+                            "{} · {}",
+                            placement.name,
+                            format_size_label(placement.byte_size)
+                        )
+                    } else {
+                        placement.name.clone()
+                    };
+                    let node_id = placement.node_id.clone();
+                    tile = tile.child(
+                        h_flex()
+                            .id(SharedString::from(format!(
+                                "kite-treemap-header-{}",
+                                placement.node_id
+                            )))
+                            .absolute()
+                            .left(px(0.))
+                            .top(px(0.))
+                            .w_full()
+                            .h(px(header_height.min(height_px)))
+                            .px(px(5.))
+                            .items_center()
+                            .overflow_hidden()
+                            .cursor_pointer()
+                            .aria_label(accessibility_label)
+                            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                                this.select_treemap_node(node_id.clone(), event.click_count(), cx);
+                            }))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(px(if placement.depth == 0 { 10.5 } else { 10.0 }))
+                                    .font_weight(if placement.depth <= 1 {
+                                        FontWeight::SEMIBOLD
+                                    } else {
+                                        FontWeight::MEDIUM
+                                    })
+                                    .text_color(label_color)
+                                    .child(label),
+                            ),
+                    );
+                }
+            } else if width_px >= 54.0 && height_px >= 20.0 {
+                let node_id = placement.node_id.clone();
+                tile = tile
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                        this.select_treemap_node(node_id.clone(), event.click_count(), cx);
+                    }))
+                    .child(
+                        div()
+                            .w_full()
+                            .min_w_0()
+                            .px(px(5.))
+                            .pt(px(4.))
+                            .truncate()
+                            .text_size(px(10.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(label_color)
+                            .child(placement.name.clone()),
+                    );
+                if height_px >= 36.0 {
+                    tile = tile.child(
+                        div()
+                            .w_full()
+                            .min_w_0()
+                            .px(px(5.))
+                            .truncate()
+                            .text_size(px(9.))
+                            .text_color(label_color.opacity(0.78))
+                            .child(format_size_label(placement.byte_size)),
+                    );
+                }
+            }
+            canvas = canvas.child(tile);
+        }
+
+        if model.placements.is_empty() {
+            canvas = canvas.child(
+                h_flex()
+                    .absolute()
+                    .inset_0()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(cx.theme().muted_foreground)
+                            .child("目录中没有可绘制的非空项目"),
+                    ),
+            );
+        }
+        canvas.into_any_element()
+    }
+
+    fn render_treemap_inspector(
+        &self,
+        root: &ResourceNode,
+        focus: &ResourceNode,
+        selected: &ResourceNode,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let share = if focus.byte_size > 0 {
+            (selected.byte_size as f64 / focus.byte_size as f64).clamp(0.0, 1.0) as f32
+        } else if selected.id == focus.id {
+            1.0
+        } else {
+            0.0
+        };
+        let depth = root
+            .path_to(&selected.id)
+            .map(|path| path.len().saturating_sub(1))
+            .unwrap_or(0);
+        let modified = selected
+            .modified
+            .map(format_system_time)
+            .unwrap_or_else(|| "—".to_string());
+        let category_color = resource_category_color(selected.category, cx);
+        let muted = cx.theme().muted_foreground;
+        let border = crate::gpui_theme::glass_border(cx);
+        let can_focus = selected.id != self.navigation.focus_id && selected.has_children();
+        let can_go_up = self.navigation.focus_id != root.id;
+
+        let mut inspector = v_flex()
+            .id("kite-treemap-inspector")
+            .w(px(270.))
+            .flex_shrink_0()
+            .h_full()
+            .min_h_0()
+            .overflow_y_scroll()
+            .rounded(px(12.))
+            .bg(crate::gpui_theme::glass_surface(cx, false))
+            .border_1()
+            .border_color(border)
+            .p(px(14.))
+            .gap_3();
+
+        inspector = inspector
+            .child(
+                div()
+                    .text_size(px(10.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(muted)
+                    .child("选择"),
+            )
+            .child(
+                div()
+                    .w_full()
+                    .truncate()
+                    .text_size(px(14.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(selected.name.clone()),
+            )
+            .child(
+                div()
+                    .w_full()
+                    .truncate()
+                    .text_size(px(10.5))
+                    .text_color(muted)
+                    .child(selected.path.display().to_string()),
+            )
+            .child(
+                h_flex()
+                    .items_baseline()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_size(px(19.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(format_size_label(selected.byte_size)),
+                    )
+                    .child(div().text_size(px(10.5)).text_color(muted).child(format!(
+                        "占{}范围 {:.1}%",
+                        if self.scan_truncated {
+                            "已扫描"
+                        } else {
+                            "当前"
+                        },
+                        share * 100.0
+                    ))),
+            )
+            .child(
+                Progress::new("kite-treemap-share")
+                    .value(share * 100.0)
+                    .color(category_color)
+                    .with_size(ComponentSize::Small)
+                    .accessibility_label(format!(
+                        "占{}范围 {:.0}%",
+                        if self.scan_truncated {
+                            "已扫描"
+                        } else {
+                            "当前"
+                        },
+                        share * 100.0
+                    )),
+            )
+            .child(
+                v_flex()
+                    .w_full()
+                    .rounded(px(8.))
+                    .border_1()
+                    .border_color(border)
+                    .overflow_hidden()
+                    .children(
+                        [
+                            ("文件", selected.file_count.to_string()),
+                            ("修改", modified),
+                            ("类型", selected.category.title().to_string()),
+                            (
+                                "层级",
+                                format!("{depth} 层 · {} 个子项", selected.children.len()),
+                            ),
+                            ("可释放", format_size_label(selected.recoverable_bytes())),
+                            ("可重建", format_size_label(selected.renewable_bytes())),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(index, (label, value))| {
+                            h_flex()
+                                .w_full()
+                                .gap_2()
+                                .px(px(8.))
+                                .py(px(6.))
+                                .when(index > 0, |this| this.border_t_1().border_color(border))
+                                .child(
+                                    div()
+                                        .w(px(50.))
+                                        .flex_shrink_0()
+                                        .text_size(px(10.5))
+                                        .text_color(muted)
+                                        .child(label),
+                                )
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .truncate()
+                                        .text_size(px(11.))
+                                        .child(value),
+                                )
+                                .into_any_element()
+                        }),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_1p5()
+                    .flex_wrap()
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .gap_1()
+                            .rounded(px(99.))
+                            .bg(category_color.opacity(0.18))
+                            .px(px(8.))
+                            .py(px(3.))
+                            .child(div().size(px(6.)).rounded_full().bg(category_color))
+                            .child(
+                                div()
+                                    .text_size(px(10.))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .child(selected.category.title()),
+                            ),
+                    )
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .gap_1()
+                            .rounded(px(99.))
+                            .bg(cx.theme().muted.opacity(0.7))
+                            .px(px(8.))
+                            .py(px(3.))
+                            .child(
+                                div()
+                                    .text_size(px(10.))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .child(selected.disposition.title()),
+                            ),
+                    ),
+            );
+
+        if !selected.children.is_empty() {
+            inspector = inspector
+                .child(
+                    div()
+                        .text_size(px(10.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(muted)
+                        .child("直接子项"),
+                )
+                .child(v_flex().w_full().gap(px(3.)).children(
+                    selected.children.iter().take(6).map(|child| {
+                        let child_id = child.id.clone();
+                        h_flex()
+                            .id(SharedString::from(format!(
+                                "kite-treemap-child-{}",
+                                child.id
+                            )))
+                            .w_full()
+                            .h(px(28.))
+                            .px(px(6.))
+                            .gap_2()
+                            .items_center()
+                            .rounded(px(6.))
+                            .hover(|style| style.bg(crate::gpui_theme::hover_surface(cx)))
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                                this.select_treemap_node(child_id.clone(), event.click_count(), cx);
+                            }))
+                            .child(
+                                div()
+                                    .size(px(7.))
+                                    .rounded(px(2.))
+                                    .bg(resource_category_color(child.category, cx)),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(px(10.5))
+                                    .child(child.name.clone()),
+                            )
+                            .child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_size(px(9.5))
+                                    .text_color(muted)
+                                    .child(format_size_label(child.byte_size)),
+                            )
+                            .into_any_element()
+                    }),
+                ));
+        }
+
+        inspector =
+            inspector.child(
+                h_flex()
+                    .w_full()
+                    .gap_1p5()
+                    .flex_wrap()
+                    .child(
+                        Button::new("kite-treemap-focus")
+                            .outline()
+                            .compact()
+                            .label("聚焦放大")
+                            .disabled(!can_focus)
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.focus_selected_node(cx)
+                            })),
+                    )
+                    .when(can_go_up, |this| {
+                        this.child(
+                            Button::new("kite-treemap-back")
+                                .outline()
+                                .compact()
+                                .icon(IconName::ChevronLeft)
+                                .label("返回上级")
+                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                    this.drill_up_treemap(cx)
+                                })),
+                        )
+                    })
+                    .child(
+                        Button::new("kite-treemap-copy-path")
+                            .outline()
+                            .compact()
+                            .label("复制路径")
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(
+                                    this.selected_node()
+                                        .map(|node| node.path.display().to_string())
+                                        .unwrap_or_default(),
+                                ));
+                                this.notice = Some("已复制路径".into());
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("kite-treemap-rescan")
+                            .outline()
+                            .compact()
+                            .icon(IconName::RotateCw)
+                            .label("重新扫描")
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.start_directory_scan(cx);
+                            })),
+                    ),
+            );
+
+        inspector.into_any_element()
+    }
+
+    fn render_treemap_workspace(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let muted = cx.theme().muted_foreground;
+        let header = self.render_header(cx);
+        let usage_card = self.render_usage_card(cx);
+        let viewport = window.viewport_size();
+        let canvas_width = (viewport.width.as_f32() - 18.0 * 2.0 - 270.0 - 12.0).max(320.0);
+        let reserved = if usage_card.is_some() { 365.0 } else { 245.0 };
+        let canvas_height = (viewport.height.as_f32() - reserved).clamp(190.0, 440.0);
+
+        if let Some(root) = self.root.clone() {
+            let focus = root
+                .node(&self.navigation.focus_id)
+                .cloned()
+                .unwrap_or_else(|| root.clone());
+            let selected = root
+                .node(&self.navigation.selected_id)
+                .cloned()
+                .unwrap_or_else(|| focus.clone());
+            let can_go_up = self.navigation.focus_id != root.id;
+            let can_reset = can_go_up || self.navigation.zoom_level > 0;
+            let breadcrumb = self.render_breadcrumb(&root, cx);
+            let legend = self.render_treemap_legend(cx);
+            let canvas = self.render_treemap_canvas(&root, canvas_width, canvas_height, cx);
+            let inspector = self.render_treemap_inspector(&root, &focus, &selected, cx);
+            let squarified_selected = self.layout_mode == TreemapLayoutMode::Squarified;
+            let layout_button = |active: bool, id: &'static str, label: &'static str| {
+                let button = if active {
+                    Button::new(id).primary().compact()
+                } else {
+                    Button::new(id).ghost().compact()
+                };
+                button.label(label)
+            };
+            let toolbar = h_flex()
+                .w_full()
+                .h(px(36.))
+                .items_center()
+                .gap_1p5()
+                .child(
+                    Button::new("kite-treemap-toolbar-back")
+                        .ghost()
+                        .compact()
+                        .icon(IconName::ChevronLeft)
+                        .tooltip("返回上级")
+                        .disabled(!can_go_up)
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.drill_up_treemap(cx)),
+                        ),
+                )
+                .child(
+                    Button::new("kite-treemap-toolbar-reset")
+                        .ghost()
+                        .compact()
+                        .icon(IconName::RotateCw)
+                        .tooltip("回到根目录")
+                        .disabled(!can_reset)
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.reset_treemap(cx)),
+                        ),
+                )
+                .child(
+                    div()
+                        .w(px(1.))
+                        .h(px(18.))
+                        .bg(crate::gpui_theme::hairline(cx)),
+                )
+                .child(breadcrumb)
+                .child(
+                    h_flex()
+                        .flex_shrink_0()
+                        .rounded(px(8.))
+                        .bg(cx.theme().muted.opacity(0.55))
+                        .p(px(2.))
+                        .gap(px(1.))
+                        .child(
+                            layout_button(
+                                squarified_selected,
+                                "kite-treemap-mode-squarified",
+                                TreemapLayoutMode::Squarified.title(),
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.layout_mode = TreemapLayoutMode::Squarified;
+                                    cx.notify();
+                                },
+                            )),
+                        )
+                        .child(
+                            layout_button(
+                                !squarified_selected,
+                                "kite-treemap-mode-columns",
+                                TreemapLayoutMode::TypeColumns.title(),
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.layout_mode = TreemapLayoutMode::TypeColumns;
+                                    cx.notify();
+                                },
+                            )),
+                        ),
+                );
+            let scope_size = if self.scan_truncated {
+                format!("已扫描 {}", format_size_label(focus.byte_size))
+            } else {
+                format_size_label(focus.byte_size)
+            };
+            let mut status_parts = vec![scope_size, format!("{} 个文件", focus.file_count)];
+            if let Some(summary) = self.scan_summary.clone() {
+                status_parts.push(summary.to_string());
+            }
+            let status = status_parts.join(" · ");
+            let body = h_flex()
+                .w_full()
+                .flex_1()
+                .min_h_0()
+                .gap_3()
+                .items_start()
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_2()
+                        .child(legend)
+                        .child(canvas),
+                )
+                .child(inspector)
+                .into_any_element();
+
+            return v_flex()
+                .id("kite-properties-treemap-root")
+                .size_full()
+                .bg(crate::gpui_theme::window_backdrop(cx))
+                .text_color(cx.theme().foreground)
+                .p(px(18.))
+                .gap_3()
+                .child(header)
+                .when_some(usage_card, |this, card| this.child(card))
+                .child(toolbar)
+                .child(body)
+                .child(
+                    h_flex()
+                        .w_full()
+                        .items_center()
+                        .justify_between()
+                        .gap_3()
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .text_size(px(10.5))
+                                .text_color(muted)
+                                .child(status),
+                        )
+                        .child(
+                            h_flex().gap_1p5().child(
+                                Button::new("kite-treemap-footer-close")
+                                    .primary()
+                                    .compact()
+                                    .label("关闭")
+                                    .on_click(|_, window, _| window.remove_window()),
+                            ),
+                        ),
+                )
+                .into_any_element();
+        }
+
+        let loading_or_error = if self.scanning {
+            v_flex()
+                .flex_1()
+                .w_full()
+                .items_center()
+                .justify_center()
+                .gap_2()
+                .child(Icon::new(IconName::Loader).size(px(22.)).text_color(muted))
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(muted)
+                        .child("正在扫描目录并生成 Treemap…"),
+                )
+                .into_any_element()
+        } else {
+            v_flex()
+                .flex_1()
+                .w_full()
+                .items_center()
+                .justify_center()
+                .gap_3()
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(cx.theme().danger)
+                        .child(
+                            self.scan_error
+                                .clone()
+                                .unwrap_or_else(|| "无法读取目录内容".into()),
+                        ),
+                )
+                .child(
+                    Button::new("kite-treemap-retry")
+                        .outline()
+                        .compact()
+                        .label("重新扫描")
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.start_directory_scan(cx);
+                        })),
+                )
+                .into_any_element()
+        };
+
+        v_flex()
+            .id("kite-properties-treemap-loading-root")
+            .size_full()
+            .bg(crate::gpui_theme::window_backdrop(cx))
+            .text_color(cx.theme().foreground)
+            .p(px(18.))
+            .gap_3()
+            .child(header)
+            .when_some(usage_card, |this, card| this.child(card))
+            .child(loading_or_error)
+            .child(
+                h_flex().w_full().justify_end().child(
+                    Button::new("kite-properties-loading-close")
+                        .primary()
+                        .compact()
+                        .label("关闭")
+                        .on_click(|_, window, _| window.remove_window()),
+                ),
+            )
+            .into_any_element()
+    }
+
     fn render_rows(&self, cx: &App) -> AnyElement {
         let muted = cx.theme().muted_foreground;
         let border = crate::gpui_theme::glass_border(cx);
@@ -417,7 +1392,18 @@ impl PropertiesWindow {
 }
 
 impl Render for PropertiesWindow {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let content: AnyElement = if self.data.is_directory {
+            self.render_treemap_workspace(window, cx)
+        } else {
+            self.render_file_properties(cx)
+        };
+        content
+    }
+}
+
+impl PropertiesWindow {
+    fn render_file_properties(&self, cx: &mut Context<Self>) -> AnyElement {
         let muted = cx.theme().muted_foreground;
         let header = self.render_header(cx);
         let usage_card = self.render_usage_card(cx);
@@ -492,11 +1478,54 @@ impl Render for PropertiesWindow {
                             .on_click(|_, window, _| window.remove_window()),
                     ),
             )
+            .into_any_element()
     }
 }
 
 fn properties_window_title(data: &PropertiesData) -> String {
     format!("属性 — {}", data.name)
+}
+
+fn properties_preferred_size(data: &PropertiesData) -> Size<Pixels> {
+    if data.is_directory {
+        size(px(1120.), px(860.))
+    } else {
+        size(px(620.), px(660.))
+    }
+}
+
+fn properties_minimum_size(data: &PropertiesData) -> Size<Pixels> {
+    if data.is_directory {
+        size(px(860.), px(620.))
+    } else {
+        size(px(500.), px(520.))
+    }
+}
+
+fn resource_category_color(category: ResourceCategory, cx: &App) -> Hsla {
+    if cx.theme().mode.is_dark() {
+        match category {
+            ResourceCategory::CodeAndBuild => rgb(0x67D391).into(),
+            ResourceCategory::Images => rgb(0x64B5FF).into(),
+            ResourceCategory::Documents => rgb(0x70B4FF).into(),
+            ResourceCategory::Archives => rgb(0xF1A85B).into(),
+            ResourceCategory::Applications => rgb(0xC59BFF).into(),
+            ResourceCategory::Audio => rgb(0xD78CFF).into(),
+            ResourceCategory::Video => rgb(0xFF8791).into(),
+            ResourceCategory::Other => rgb(0x9BA6B8).into(),
+        }
+    } else {
+        match category {
+            ResourceCategory::CodeAndBuild => rgb(0x1F9D62).into(),
+            ResourceCategory::Images => rgb(0x2563EB).into(),
+            ResourceCategory::Documents => rgb(0x2F73D9).into(),
+            ResourceCategory::Archives => rgb(0xB45309).into(),
+            ResourceCategory::Applications => rgb(0x7C3AED).into(),
+            ResourceCategory::Audio => rgb(0x9333EA).into(),
+            ResourceCategory::Video => rgb(0xE11D48).into(),
+            ResourceCategory::Other => rgb(0x64748B).into(),
+        }
+    }
 }
 
 fn stat_block(label: &'static str, value: String, cx: &App) -> AnyElement {
@@ -692,46 +1721,6 @@ fn format_system_time(time: SystemTime) -> String {
     datetime.format("%Y-%m-%d %H:%M").to_string()
 }
 
-fn scan_directory_usage(root: &Path) -> DirectoryUsage {
-    let mut usage = DirectoryUsage::default();
-    let mut stack = vec![root.to_path_buf()];
-    while let Some(directory) = stack.pop() {
-        let entries = match std::fs::read_dir(&directory) {
-            Ok(entries) => entries,
-            Err(_) => {
-                usage.unreadable_count = usage.unreadable_count.saturating_add(1);
-                continue;
-            }
-        };
-        for entry in entries.flatten() {
-            let Ok(file_type) = entry.file_type() else {
-                usage.unreadable_count = usage.unreadable_count.saturating_add(1);
-                continue;
-            };
-            if file_type.is_symlink() {
-                continue;
-            }
-            if file_type.is_dir() {
-                usage.directory_count = usage.directory_count.saturating_add(1);
-                stack.push(entry.path());
-                continue;
-            }
-            if file_type.is_file() {
-                match entry.metadata() {
-                    Ok(metadata) => {
-                        usage.file_count = usage.file_count.saturating_add(1);
-                        usage.total_bytes = usage.total_bytes.saturating_add(metadata.len());
-                    }
-                    Err(_) => {
-                        usage.unreadable_count = usage.unreadable_count.saturating_add(1);
-                    }
-                }
-            }
-        }
-    }
-    usage
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -757,11 +1746,11 @@ mod tests {
         std::fs::write(root.join("a.bin"), b"12345").expect("write root file");
         std::fs::write(root.join("nested").join("b.bin"), b"1234567").expect("write nested file");
 
-        let usage = scan_directory_usage(&root);
-        assert_eq!(usage.file_count, 2);
-        assert_eq!(usage.directory_count, 1);
-        assert_eq!(usage.total_bytes, 12);
-        assert_eq!(usage.unreadable_count, 0);
+        let snapshot = directory::scan_directory_tree(&root).expect("scan directory tree");
+        assert_eq!(snapshot.root.file_count, 2);
+        assert_eq!(snapshot.root.directory_count(), 1);
+        assert_eq!(snapshot.root.byte_size, 12);
+        assert_eq!(snapshot.skipped_entry_count, 0);
 
         let _ = std::fs::remove_dir_all(root);
     }

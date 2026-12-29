@@ -32,6 +32,8 @@ mod context_menu;
 #[cfg(any(windows, feature = "gpui-preview"))]
 mod diff_viewer_window;
 #[cfg(any(windows, feature = "gpui-preview"))]
+mod directory_properties;
+#[cfg(any(windows, feature = "gpui-preview"))]
 mod documents_workspace;
 #[cfg(windows)]
 mod explorer_integration;

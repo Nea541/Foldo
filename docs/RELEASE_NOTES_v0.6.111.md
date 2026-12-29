@@ -21,6 +21,17 @@ This release expands Kite's semantic file icons and repairs the GPUI file workfl
 - Present disk capacity with an Apple HIG-style usage bar, total/used/available values, volume kind, and read-only status.
 - Reuse the existing Properties window when inspecting another item so repeated inspections stay compact and predictable.
 
+## Treemap directory properties
+
+- Bring the macOS SwiftUI nested Treemap properties experience into the GPUI Properties window for folders and disks.
+- Render nested squarified rectangles sized by byte usage using the same semantic category colors as Kite's file icons.
+- Add a type-column layout mode that groups direct children by resource category.
+- Support selecting tiles, double-clicking folders to focus and enlarge their contents, using the breadcrumb to jump back, and keyboard-/pointer-friendly Back and Reset controls.
+- Show selected-item byte size, share of the focused scope, file count, modification time, category, disposition, child count, and reclaimable/renewable estimates.
+- Keep the real volume capacity card authoritative while labeling disk-level Treemap scans clearly as an inspected sample when the 50,000-entry scan cap is reached.
+- Avoid blocking disk-level scans on protected media folders and mount points; opening those folders directly still scans them normally.
+- Recompute directory metrics asynchronously and refresh through the Properties window's Rescan action.
+
 ## Sidebar context-menu repair
 
 - Forward context-menu actions launched from the hoisted navigation sidebar to the active file view.
@@ -36,7 +47,7 @@ This release expands Kite's semantic file icons and repairs the GPUI file workfl
 - Context-menu model tests passed: 33 passed.
 - `python3 .github/scripts/check-privacy.py` passed.
 - `python3 .github/scripts/check-ui-boundary.py` passed normal boundary validation.
-- Local GPUI QA verified selected-file preview, Open in Preview, Open in Documents, file Properties, and disk Properties.
+- Local GPUI QA verified selected-file preview, Open in Preview, Open in Documents, file Properties, disk Properties, nested Treemap layout, tile selection, focus zoom, back navigation, and type-column mode.
 - macOS release verification and Windows release CI build the artifacts from this release commit.
 
 ## Compatibility
@@ -48,6 +59,7 @@ This release expands Kite's semantic file icons and repairs the GPUI file workfl
 ## Known limitations
 
 - The repository's pre-existing release-readiness business-debt gates remain blocked by 7 capability contract rows and 113 UI business fingerprints; v0.6.111 does not add or change those tracked exceptions.
+- Disk-level Treemap scans are capped at 50,000 entries for responsiveness and are explicitly labeled as sampled when truncated; the volume usage card always reports the authoritative filesystem capacity.
 - The macOS archive is ad-hoc signed; Gatekeeper acceptance still requires verification on target hardware.
 - The local GPUI binary test harness still hits the known rustc/GPUI macro SIGBUS limit on macOS; production macOS/Windows binaries, library tests, Clippy, and Windows CI cover the shipped artifacts.
 
