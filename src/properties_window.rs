@@ -315,7 +315,6 @@ impl PropertiesWindow {
                         &self.data.path,
                         self.data.icon_kind,
                         40.,
-                        cx,
                     )),
             )
             .child(

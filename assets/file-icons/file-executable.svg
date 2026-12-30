@@ -1,7 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="2.25" y="3.75" width="19.5" height="16.5" rx="3.5" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.65"/>
-  <path d="M3 9h18" stroke="currentColor" stroke-width="1.6"/>
-  <circle cx="6" cy="6.5" r="1" fill="currentColor"/>
-  <circle cx="9" cy="6.5" r="1" fill="currentColor"/>
-  <path d="m7 12.5 2.35 2L7 16.6m5.6 0H17" stroke="currentColor" stroke-width="1.75"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="0.5" stop-color="#c8d2e2"/><stop offset="1" stop-color="#97a6bc"/></linearGradient>
+<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64c5ff"/><stop offset="0.5" stop-color="#2a7bec"/><stop offset="1" stop-color="#134bb6"/></linearGradient>
+</defs>
+<rect x="5" y="6" width="54" height="54" rx="13" fill="#1d2c43" opacity="0.15"/>
+<rect x="5" y="5" width="54" height="54" rx="13" fill="url(#case)"/>
+<rect x="8" y="8" width="48" height="48" rx="10" fill="url(#panel)"/>
+<rect x="16" y="18" width="32" height="27" rx="5" fill="#133e93" opacity="0.34"/>
+<rect x="16" y="17" width="32" height="27" rx="5" fill="#ffffff"/>
+<rect x="19" y="23" width="26" height="18" rx="3" fill="#4086df"/>
+<path d="M22 23h6v18h-6q-3 0-3-3V26q0-3 3-3Z" fill="#9fd9ff"/>
+<ellipse cx="20" cy="20" rx="1.2" ry="1.2" fill="#347ade"/>
+<ellipse cx="24" cy="20" rx="1.2" ry="1.2" fill="#68b7ee"/>
+<path d="M12 14q2-4 7-4h26q5 0 7 4" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.45"/>
 </svg>

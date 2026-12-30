@@ -2036,7 +2036,7 @@ impl DocumentsWindow {
                                 )
                             }),
                     )
-                    .child(FileIcon::entry(&row.entry, 16., cx))
+                    .child(FileIcon::entry(&row.entry, 16.))
                     .child(
                         div()
                             .min_w_0()

@@ -1,5 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.7"/>
-  <circle cx="12" cy="12" r="2.45" stroke="currentColor" stroke-width="1.7"/>
-  <path d="M12 3a9 9 0 0 1 8 5l-6 2.4-2-1ZM12 21a9 9 0 0 1-8-5l6-2.4 2 1Z" fill="currentColor" fill-opacity="0.45"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="disc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fafcff"/><stop offset="0.3333333333333333" stop-color="#c7d3e2"/><stop offset="0.6666666666666666" stop-color="#f7fbff"/><stop offset="1" stop-color="#bbc5d5"/></linearGradient>
+</defs>
+<ellipse cx="32" cy="33" rx="26.5" ry="26.5" fill="#1d2c43" opacity="0.17"/>
+<ellipse cx="32" cy="32" rx="26" ry="26" fill="#a0acbe"/>
+<ellipse cx="32" cy="31.5" rx="25" ry="25" fill="url(#disc)"/>
+<path d="M32 6.5a25 25 0 0 1 22.3 13.8L39 28l-7-5Z" fill="#a4c9e3" opacity="0.68"/>
+<path d="M32 56.5A25 25 0 0 1 9.7 42.7L25 35l7 5Z" fill="#e5cdd8" opacity="0.69"/>
+<ellipse cx="32" cy="31.5" rx="9" ry="9" fill="#ffffff" opacity="0.93"/>
+<ellipse cx="32" cy="31.5" rx="6" ry="6" fill="#718196"/>
 </svg>

@@ -318,16 +318,16 @@ impl TableDelegate for FileTableDelegate {
                     h_flex()
                         .flex_1()
                         .min_w_0()
-                        .gap_2()
+                        .gap(px(9.))
                         .items_center()
                         .child(
                             h_flex()
                                 .relative()
-                                .size(px(26.))
+                                .size(px(22.))
                                 .flex_shrink_0()
                                 .items_center()
                                 .justify_center()
-                                .child(FileIcon::entry(entry, 22., cx))
+                                .child(FileIcon::entry(entry, 20.))
                                 .when_some(icon_status, |this, status| {
                                     this.child(vcs_icon_badge(status, icon_status_is_svn, cx))
                                 }),
@@ -449,7 +449,7 @@ const THREE_D_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-3d.sv
 const DISK_IMAGE_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-disk-image.svg");
 const CERTIFICATE_FILE_ICON: &[u8] = include_bytes!("../assets/file-icons/file-certificate.svg");
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum FileIconKind {
     Folder,
     GenericFile,
@@ -602,69 +602,6 @@ pub(crate) fn icon_kind_for_path(path: &Path, is_dir: bool) -> FileIconKind {
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
     FileIconKind::for_file(path, &extension)
-}
-
-pub(crate) fn folder_icon_color(cx: &App) -> Hsla {
-    crate::gpui_theme::folder_icon_color(cx)
-}
-
-pub(crate) fn icon_color_for_kind(kind: FileIconKind, cx: &App) -> Hsla {
-    if kind == FileIconKind::GenericFile {
-        return cx.theme().muted_foreground;
-    }
-    if cx.theme().mode.is_dark() {
-        match kind {
-            FileIconKind::Folder => folder_icon_color(cx),
-            FileIconKind::Image => rgb(0x64b5ff).into(),
-            FileIconKind::Audio => rgb(0xd78cff).into(),
-            FileIconKind::Video => rgb(0xff8791).into(),
-            FileIconKind::Archive => rgb(0xf1a85b).into(),
-            FileIconKind::Code => rgb(0x67d391).into(),
-            FileIconKind::Text => rgb(0xa3aebe).into(),
-            FileIconKind::Pdf => rgb(0xff7a7f).into(),
-            FileIconKind::Document => rgb(0x70b4ff).into(),
-            FileIconKind::Spreadsheet => rgb(0x69d89a).into(),
-            FileIconKind::Presentation => rgb(0xffb25f).into(),
-            FileIconKind::Markdown => rgb(0xb49aff).into(),
-            FileIconKind::Mindmap => rgb(0x50c8e8).into(),
-            FileIconKind::Executable => rgb(0xc59bff).into(),
-            FileIconKind::Shortcut => rgb(0x85baff).into(),
-            FileIconKind::Config => rgb(0x8ea7c7).into(),
-            FileIconKind::Font => rgb(0xf28ad0).into(),
-            FileIconKind::Database => rgb(0x52c7d6).into(),
-            FileIconKind::Design => rgb(0xf27aa8).into(),
-            FileIconKind::ThreeD => rgb(0x9b9cff).into(),
-            FileIconKind::DiskImage => rgb(0x78a9e8).into(),
-            FileIconKind::Certificate => rgb(0x6bd6ad).into(),
-            FileIconKind::GenericFile => unreachable!(),
-        }
-    } else {
-        match kind {
-            FileIconKind::Folder => folder_icon_color(cx),
-            FileIconKind::Image => rgb(0x2563eb).into(),
-            FileIconKind::Audio => rgb(0x9333ea).into(),
-            FileIconKind::Video => rgb(0xe11d48).into(),
-            FileIconKind::Archive => rgb(0xb45309).into(),
-            FileIconKind::Code => rgb(0x15803d).into(),
-            FileIconKind::Text => rgb(0x64748b).into(),
-            FileIconKind::Pdf => rgb(0xd9303e).into(),
-            FileIconKind::Document => rgb(0x3b82f6).into(),
-            FileIconKind::Spreadsheet => rgb(0x0f8a5f).into(),
-            FileIconKind::Presentation => rgb(0xc76a13).into(),
-            FileIconKind::Markdown => rgb(0x6d4ae0).into(),
-            FileIconKind::Mindmap => rgb(0x0891b2).into(),
-            FileIconKind::Executable => rgb(0x7c3aed).into(),
-            FileIconKind::Shortcut => rgb(0x326ad1).into(),
-            FileIconKind::Config => rgb(0x4f6b8a).into(),
-            FileIconKind::Font => rgb(0xb83b93).into(),
-            FileIconKind::Database => rgb(0x0b7a8c).into(),
-            FileIconKind::Design => rgb(0xb83c72).into(),
-            FileIconKind::ThreeD => rgb(0x4f46e5).into(),
-            FileIconKind::DiskImage => rgb(0x3b6ea8).into(),
-            FileIconKind::Certificate => rgb(0x1f8a70).into(),
-            FileIconKind::GenericFile => unreachable!(),
-        }
-    }
 }
 
 pub(crate) fn vcs_icon_badge(status: VcsStatus, is_svn: bool, cx: &App) -> AnyElement {

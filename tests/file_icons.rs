@@ -24,3 +24,39 @@ fn windows_shell_returns_the_embedded_ico_and_rejects_generic_paper() {
     assert!(shell::load(&unknown, 32, &generic).is_none());
     unsafe { CoUninitialize() };
 }
+
+#[cfg(feature = "gpui-preview")]
+#[test]
+fn full_color_file_artwork_renders_at_every_cache_size() {
+    use gpui_kit::{DevicePixels, SvgRenderer, SvgSize, size};
+    use std::{collections::HashSet, fs, path::Path, sync::Arc};
+
+    let renderer = SvgRenderer::new(Arc::new(()));
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/file-icons");
+    let mut small_icons = HashSet::new();
+    for file in fs::read_dir(folder).unwrap() {
+        let path = file.unwrap().path();
+        if path.extension().is_none_or(|ext| ext != "svg") {
+            continue;
+        }
+        let svg = renderer.parse_svg(&fs::read(&path).unwrap()).unwrap();
+        for side in [32, 64, 128] {
+            let bounds = size(DevicePixels(side), DevicePixels(side));
+            let frame = renderer.render_parsed(&svg, SvgSize::Size(bounds)).unwrap();
+            assert_eq!(frame.size(0), bounds);
+            let pixels = frame.as_bytes(0).unwrap().as_chunks::<4>().0;
+            assert!(pixels.iter().any(|p| p[3] == 0), "{path:?}");
+            assert!(
+                pixels.iter().any(|p| p[3] == 255 && p[0] != p[2]),
+                "{path:?}"
+            );
+            if side == 32 {
+                assert!(
+                    small_icons.insert(frame.as_bytes(0).unwrap().to_vec()),
+                    "{path:?}"
+                );
+            }
+        }
+    }
+    assert_eq!(small_icons.len(), 23);
+}

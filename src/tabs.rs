@@ -1414,7 +1414,7 @@ impl KiteWindow {
                         .items_center()
                         .rounded(px(8.))
                         .hover(move |style| style.bg(hover))
-                        .child(FileIcon::with_kind(&item.path, item.icon_kind, 16., cx))
+                        .child(FileIcon::with_kind(&item.path, item.icon_kind, 16.))
                         .child(
                             v_flex()
                                 .flex_1()

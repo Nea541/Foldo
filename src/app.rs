@@ -7857,7 +7857,7 @@ impl KiteApp {
                     .text_color(icon_color)
                     .into_any_element(),
                 SidebarIcon::Entry(kind) => {
-                    FileIcon::with_kind(&path, kind, 20., cx).into_any_element()
+                    FileIcon::with_kind(&path, kind, 20.).into_any_element()
                 }
             })
             .child(main_content)
@@ -8851,7 +8851,7 @@ impl KiteApp {
                                             }
                                         },
                                     ))
-                                    .child(FileIcon::entry(&child, 19., cx))
+                                    .child(FileIcon::entry(&child, 19.))
                                     .child(
                                         div()
                                             .flex_1()
@@ -8975,7 +8975,7 @@ impl KiteApp {
                     .justify_center()
                     .gap_2()
                     .px_3()
-                    .child(FileIcon::entry(entry, 48., cx))
+                    .child(FileIcon::entry(entry, 48.))
                     .child(div().text_xs().text_color(cx.theme().danger).child(error))
                     .into_any_element()
             } else if image_loading {
@@ -8984,7 +8984,7 @@ impl KiteApp {
                     .items_center()
                     .justify_center()
                     .gap_2()
-                    .child(FileIcon::entry(entry, 48., cx))
+                    .child(FileIcon::entry(entry, 48.))
                     .child(div().text_xs().text_color(muted).child("正在生成预览…"))
                     .into_any_element()
             } else if shell_fs::is_shell_namespace_path(&entry.path) {
@@ -8993,7 +8993,7 @@ impl KiteApp {
                     .items_center()
                     .justify_center()
                     .gap_2()
-                    .child(FileIcon::entry(entry, 48., cx))
+                    .child(FileIcon::entry(entry, 48.))
                     .child(
                         div()
                             .text_xs()
@@ -9002,7 +9002,7 @@ impl KiteApp {
                     )
                     .into_any_element()
             } else {
-                let fallback_icon = FileIcon::entry(entry, 48., cx);
+                let fallback_icon = FileIcon::entry(entry, 48.);
                 img(entry.path.clone())
                     .id(SharedString::from(format!(
                         "column-preview-source-image-{}",
@@ -9044,7 +9044,7 @@ impl KiteApp {
                 .gap_3()
                 .rounded_md()
                 .bg(cx.theme().muted.opacity(0.25))
-                .child(FileIcon::entry(entry, 64., cx))
+                .child(FileIcon::entry(entry, 64.))
                 .child(
                     div()
                         .max_w(px(280.))
@@ -9252,7 +9252,7 @@ impl KiteApp {
                 .gap_2()
                 .rounded_md()
                 .bg(cx.theme().muted.opacity(0.25))
-                .child(FileIcon::entry(entry, 56., cx))
+                .child(FileIcon::entry(entry, 56.))
                 .child(div().text_xs().text_color(muted).child("无内置预览"))
                 .into_any_element()
         };
@@ -9796,7 +9796,7 @@ impl KiteApp {
             .track_scroll(&vertical_scroll)
             .into_any_element()
         };
-        let folder_icon = FileIcon::path(&path, true, 16., cx);
+        let folder_icon = FileIcon::path(&path, true, 16.);
         let mut header = h_flex()
             .relative()
             .h(px(COLUMN_HEADER_HEIGHT))
@@ -10402,14 +10402,11 @@ impl KiteApp {
                 .child(
                     h_flex()
                         .relative()
-                        .size(px(26.))
+                        .size(px(22.))
                         .flex_shrink_0()
                         .items_center()
                         .justify_center()
-                        .child(
-                            FileIcon::entry(&entry, 22., cx)
-                                .selected(selected && selection_focused),
-                        )
+                        .child(FileIcon::entry(&entry, 20.))
                         .when_some(icon_status, |this, status| {
                             this.child(vcs_icon_badge(status, icon_status_is_svn, cx))
                         }),

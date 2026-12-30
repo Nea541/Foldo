@@ -716,7 +716,7 @@ impl GlobalSearchWindow {
                                 this.open_path(path.clone(), window, cx);
                             }
                         }))
-                        .child(FileIcon::path(&entry.path, entry.is_dir, 18., cx))
+                        .child(FileIcon::path(&entry.path, entry.is_dir, 18.))
                         .child(
                             v_flex()
                                 .flex_1()
@@ -939,7 +939,7 @@ impl GlobalSearchWindow {
                     this.open_path(path.clone(), window, cx);
                 }
             }))
-            .child(FileIcon::path(&file.path, false, 18., cx))
+            .child(FileIcon::path(&file.path, false, 18.))
             .child(
                 v_flex()
                     .flex_1()

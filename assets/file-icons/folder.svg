@@ -1,4 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M1.75 9.6V6.4A2.65 2.65 0 0 1 4.4 3.75h4.45c.95 0 1.48.2 2.15.92l1.22 1.26c.47.5.94.72 1.72.72h5.66A2.65 2.65 0 0 1 22.25 9v.6Z" fill="currentColor" fill-opacity="0.73"/>
-  <path d="M1.75 10.7h20.5v6.75a2.8 2.8 0 0 1-2.8 2.8H4.55a2.8 2.8 0 0 1-2.8-2.8Z" fill="currentColor"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="tab" x1="0" y1="0" x2="0.08" y2="1"><stop offset="0" stop-color="#8ce6ff"/><stop offset="0.5" stop-color="#42b6ee"/><stop offset="1" stop-color="#2189c9"/></linearGradient>
+<linearGradient id="folder" x1="0" y1="0" x2="0.06" y2="1"><stop offset="0" stop-color="#a4e8ff"/><stop offset="0.3333333333333333" stop-color="#78d3fa"/><stop offset="0.6666666666666666" stop-color="#55bdf2"/><stop offset="1" stop-color="#4aacdf"/></linearGradient>
+</defs>
+<g transform="translate(0 2)">
+<path d="M3 23v-6c0-5.2 2.8-8 8-8h12c3.3 0 4.7 1.1 6.9 3.4L32 15h21c5.3 0 8 2.8 8 8v23c0 6-3.2 9-9 9H12c-5.9 0-9-3-9-9Z" fill="#1d2c43" opacity="0.13"/>
+<path d="M3 23v-6c0-5.2 2.8-8 8-8h12c3.3 0 4.7 1.1 6.9 3.4L32 15h21c5.3 0 8 2.8 8 8v23c0 6-3.2 9-9 9H12c-5.9 0-9-3-9-9Z" fill="none" stroke="#1d2c43" stroke-width="2.5" opacity="0.06"/>
+</g>
+<path d="M3 23v-6c0-5.2 2.8-8 8-8h12c3.3 0 4.7 1.1 6.9 3.4L32 15h21c5.3 0 8 2.8 8 8v23c0 6-3.2 9-9 9H12c-5.9 0-9-3-9-9Z" fill="url(#tab)"/>
+<path d="M3 23v-6c0-5.2 2.8-8 8-8h12c3.3 0 4.7 1.1 6.9 3.4L32 15h21c5.3 0 8 2.8 8 8v23c0 6-3.2 9-9 9H12c-5.9 0-9-3-9-9Z" fill="none" stroke="#207bb1" stroke-width="1.25" opacity="0.67"/>
+<rect x="5" y="21" width="54" height="29" rx="5" fill="#1675a4" opacity="0.27"/>
+<rect x="5.4" y="22.5" width="53.2" height="28" rx="5" fill="#e3f8ff" opacity="0.86"/>
+<rect x="3" y="23.8" width="58" height="31.2" rx="7" fill="url(#folder)"/>
+<path d="M3.8 32c0-5 2.6-7.6 7.2-7.6h42c4.6 0 7.2 2.6 7.2 7.6" fill="none" stroke="#d0f4ff" stroke-width="1.4" opacity="0.9"/>
+<path d="M4 46.5c0 5.7 3.8 7.6 8 7.6h40c4.8 0 8-2.3 8-7.6" fill="none" stroke="#257eae" stroke-width="1" opacity="0.4"/>
 </svg>
