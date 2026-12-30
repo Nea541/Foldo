@@ -56,7 +56,7 @@ impl WorkspaceWindow {
 
     fn load_tree(&mut self, root: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.loading = true;
-        let title = format!("Kite 工作区 — {}", root.display());
+        let title = format!("Foldo 工作区 — {}", root.display());
         self._load_task = cx.spawn_in(window, async move |this, cx| {
             let result = cx.background_spawn(async move { build_tree(&root) }).await;
             let _ = this.update_in(cx, |this, window, cx| {

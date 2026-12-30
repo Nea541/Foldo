@@ -324,7 +324,7 @@ final class KitePreviewDocumentSession: ObservableObject, Identifiable {
         let description = String(describing: error) + " " + error.localizedDescription
         return description.contains("document_conflict")
             || description.contains("changed outside Kite")
-            || description.contains("已在 Kite 外被修改")
+            || description.contains("已在 Foldo 外被修改")
     }
 }
 
@@ -808,7 +808,7 @@ private struct KitePreviewDocumentView: View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
-            Text("文件已在 Kite 外被修改。保存已被 Core 拒绝。")
+            Text("文件已在 Foldo 外被修改。保存已被 Core 拒绝。")
                 .font(.system(size: 11.5, weight: .medium))
             Spacer()
             Button("重新载入磁盘版本") {
@@ -1234,7 +1234,7 @@ final class KitePreviewWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Kite 预览"
+        window.title = "Foldo 预览"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -1359,10 +1359,10 @@ final class KitePreviewWindowController: NSWindowController, NSWindowDelegate {
     private func updateWindowIdentity() {
         guard let window else { return }
         if let session = workspace.selectedSession {
-            window.title = "Kite 预览 — \(session.displayName)"
+            window.title = "Foldo 预览 — \(session.displayName)"
             window.representedURL = URL(fileURLWithPath: session.path)
         } else {
-            window.title = "Kite 预览"
+            window.title = "Foldo 预览"
             window.representedURL = nil
         }
     }

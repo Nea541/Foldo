@@ -178,7 +178,7 @@ impl GitService {
             Err(GitError::new(
                 GitErrorKind::UnsupportedVersion,
                 format!(
-                    "Kite 需要 Git {} 或更高版本，当前为 {}。",
+                    "Foldo 需要 Git {} 或更高版本，当前为 {}。",
                     MIN_GIT_VERSION.display(),
                     version.display()
                 ),

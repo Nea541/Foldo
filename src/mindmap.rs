@@ -112,7 +112,7 @@ pub enum XmindError {
     DuplicateContentJson,
     #[error("目标不是普通文件：{0}")]
     NotAFile(PathBuf),
-    #[error("文件已在 Kite 外被修改，请重新打开后再保存")]
+    #[error("文件已在 Foldo 外被修改，请重新打开后再保存")]
     ExternalModification,
     #[error("无法保存 XMind 文件：{0}")]
     Save(String),

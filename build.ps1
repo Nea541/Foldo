@@ -30,10 +30,12 @@ $versionTag = "v$version"
 if ($releaseTag -ne $versionTag -and -not $releaseTag.StartsWith("$versionTag-", [StringComparison]::Ordinal)) {
     throw "Release tag $releaseTag does not match Cargo.toml version $version"
 }
-$releaseName = "Kite-$releaseTag-windows-x64"
+$releaseName = "Foldo-$releaseTag-windows-x64"
+$legacyName = "Kite-$releaseTag-windows-x64"
+$legacyArchive = Join-Path $dist "$legacyName.zip"
 $staging = Join-Path $dist $releaseName
 $archive = Join-Path $dist "$releaseName.zip"
-$installer = Join-Path $dist 'Kite-Setup.exe'
+$installer = Join-Path $dist 'Foldo-Setup.exe'
 
 Push-Location $root
 try {
@@ -70,7 +72,7 @@ try {
     New-Item -ItemType Directory -Force -Path $resolvedStaging | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $resolvedStaging 'icons') | Out-Null
 
-    Copy-Item -LiteralPath $binary -Destination (Join-Path $resolvedStaging 'Kite.exe') -Force
+    Copy-Item -LiteralPath $binary -Destination (Join-Path $resolvedStaging 'Foldo.exe') -Force
     Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $resolvedStaging -Force
     Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $resolvedStaging -Force
     Copy-Item -LiteralPath (Join-Path $root 'assets\kite-icon-master.png') -Destination (Join-Path $resolvedStaging 'icons') -Force
@@ -110,7 +112,7 @@ try {
     finally {
         $zipArchive.Dispose()
     }
-    $requiredEntries = @('Kite.exe')
+    $requiredEntries = @('Foldo.exe')
     if (-not $SkipKensaku) {
         $requiredEntries += @('kensaku-cli.exe', 'kensaku-daemon.exe')
     }
@@ -120,7 +122,7 @@ try {
         }
     }
 
-    $distBinary = Join-Path $dist 'Kite.exe'
+    $distBinary = Join-Path $dist 'Foldo.exe'
     $binaryBytes = [IO.File]::ReadAllBytes($binary)
     $archiveBytes = [IO.File]::ReadAllBytes($archive)
     $eocdOffset = -1
@@ -167,7 +169,7 @@ try {
             }
         }
         $rawHash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
-        $extractedHash = (Get-FileHash -LiteralPath (Join-Path $bootstrapValidation 'Kite.exe') -Algorithm SHA256).Hash
+        $extractedHash = (Get-FileHash -LiteralPath (Join-Path $bootstrapValidation 'Foldo.exe') -Algorithm SHA256).Hash
         if ($rawHash -ne $extractedHash) {
             throw 'Standalone update asset does not preserve the executable payload'
         }
@@ -181,14 +183,26 @@ try {
     $exeHash = (Get-FileHash -LiteralPath $distBinary -Algorithm SHA256).Hash.ToLowerInvariant()
     $archiveHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
     $checksums = @(
-        "$exeHash  Kite.exe"
+        "$exeHash  Foldo.exe"
         "$archiveHash  $releaseName.zip"
     )
+
+    # Pre-rename clients only accept the Kite archive and its original entry name.
+    Rename-Item -LiteralPath (Join-Path $resolvedStaging 'Foldo.exe') -NewName 'Kite.exe'
+    try {
+        Compress-Archive -Path (Join-Path $resolvedStaging '*') -DestinationPath $legacyArchive -CompressionLevel Optimal -Force
+        $legacyHash = (Get-FileHash -LiteralPath $legacyArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+        $checksums += "$legacyHash  $legacyName.zip"
+        Write-Output $legacyArchive
+    }
+    finally {
+        Rename-Item -LiteralPath (Join-Path $resolvedStaging 'Kite.exe') -NewName 'Foldo.exe'
+    }
 
     if (-not $SkipInstaller) {
         & "$root\scripts\windows\build-installer.ps1" -Staging $resolvedStaging -Version $version -OutputPath $installer -SkipKensaku:$SkipKensaku
         $installerHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
-        $checksums += "$installerHash  Kite-Setup.exe"
+        $checksums += "$installerHash  Foldo-Setup.exe"
         Write-Output $installer
     }
     Set-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii -Value $checksums

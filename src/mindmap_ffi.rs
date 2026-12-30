@@ -664,7 +664,7 @@ pub fn read_mindmap_resource(
     let package = XmindPackage::open(path.as_ref()).map_err(mindmap_error)?;
     if package.source_sha256() != expected_source_sha256 {
         return Err(KiteError::OperationFailed {
-            message: "文件已在 Kite 外被修改，请重新打开后再读取附件资源".to_string(),
+            message: "文件已在 Foldo 外被修改，请重新打开后再读取附件资源".to_string(),
         });
     }
     let entry_name = mindmap_resource_entry_name(&resource_href)?;
@@ -804,7 +804,7 @@ fn write_mindmap_recovery_journal_inner(
         })?;
     if session.package().source_sha256() != expected_source_sha256 {
         return Err(KiteError::OperationFailed {
-            message: "文件已在 Kite 外被修改，请重新打开后再保存恢复日志".to_string(),
+            message: "文件已在 Foldo 外被修改，请重新打开后再保存恢复日志".to_string(),
         });
     }
     let content: Value =
@@ -1144,7 +1144,7 @@ pub fn edit_mindmap_document(
     let mut package = XmindPackage::open(path.as_ref()).map_err(mindmap_error)?;
     if package.summary().source_sha256 != expected_source_sha256 {
         return Err(KiteError::OperationFailed {
-            message: "文件已在 Kite 外被修改，请重新打开后再编辑".to_string(),
+            message: "文件已在 Foldo 外被修改，请重新打开后再编辑".to_string(),
         });
     }
 
@@ -1313,7 +1313,7 @@ fn execute_mindmap_command(
     let mut session = MindmapSession::open(std::path::Path::new(&path)).map_err(session_error)?;
     if session.package().source_sha256() != expected_source_sha256 {
         return Err(KiteError::OperationFailed {
-            message: "文件已在 Kite 外被修改，请重新打开后再编辑".to_string(),
+            message: "文件已在 Foldo 外被修改，请重新打开后再编辑".to_string(),
         });
     }
     let changed = session
@@ -1334,7 +1334,7 @@ pub fn save_mindmap_content(
     let mut package = XmindPackage::open(path.as_ref()).map_err(mindmap_error)?;
     if package.summary().source_sha256 != expected_source_sha256 {
         return Err(KiteError::OperationFailed {
-            message: "文件已在 Kite 外被修改，请重新打开后再保存".to_string(),
+            message: "文件已在 Foldo 外被修改，请重新打开后再保存".to_string(),
         });
     }
     let content: Value =
@@ -1929,7 +1929,7 @@ fn mutate_mindmap_document(
     let mut package = XmindPackage::open(path.as_ref()).map_err(mindmap_error)?;
     if package.summary().source_sha256 != expected_source_sha256 {
         return Err(KiteError::OperationFailed {
-            message: "文件已在 Kite 外被修改，请重新打开后再编辑".to_string(),
+            message: "文件已在 Foldo 外被修改，请重新打开后再编辑".to_string(),
         });
     }
     mutate(&mut package).map_err(|message| KiteError::OperationFailed { message })?;

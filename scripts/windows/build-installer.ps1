@@ -11,7 +11,7 @@ if (-not $compiler -and ${env:ProgramFiles(x86)}) {
     $compiler = Get-Command "${env:ProgramFiles(x86)}\NSIS\makensis.exe" -ErrorAction SilentlyContinue
 }
 if (-not $compiler) {
-    throw 'Install NSIS 3 (choco install nsis) to build Kite-Setup.exe.'
+    throw 'Install NSIS 3 (choco install nsis) to build Foldo-Setup.exe.'
 }
 
 $prefix = if ($env:OS -eq 'Windows_NT') { '/' } else { '-' }
@@ -27,5 +27,5 @@ $options = @(
 if ($SkipKensaku) { $options += "${prefix}DSKIP_KENSAKU" }
 & $compiler.Source @options (Join-Path $PSScriptRoot 'kite.nsi')
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputFile -PathType Leaf)) {
-    throw 'Failed to build Kite-Setup.exe'
+    throw 'Failed to build Foldo-Setup.exe'
 }

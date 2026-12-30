@@ -2,9 +2,9 @@
 
 - 状态：Canonical，可进入实现与验收
 - 日期：2026-11-27
-- 父功能：[#221 Context Menu 重构](https://github.com/wyz541/Kite/issues/221)
-- 决策讨论：[#220](https://github.com/wyz541/Kite/discussions/220)
-- 本文对应：[#222](https://github.com/wyz541/Kite/issues/222)
+- 父功能：[#221 Context Menu 重构](https://github.com/Nea541/Foldo/issues/221)
+- 决策讨论：[#220](https://github.com/Nea541/Foldo/discussions/220)
+- 本文对应：[#222](https://github.com/Nea541/Foldo/issues/222)
 - 适用平台：Windows、macOS；其他平台的投影器应按同一语义实现或明确声明不支持
 - 非目标：本文不规定 GPUI、SwiftUI、Win32、AppKit 的具体类名或渲染细节，也不修改生产代码
 

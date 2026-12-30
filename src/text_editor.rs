@@ -354,14 +354,14 @@ fn write_text_document(
     require_existing: bool,
 ) -> Result<TextDocument, String> {
     if text.as_bytes().contains(&0) {
-        return Err("文本包含空字节，Kite 已阻止保存。".to_string());
+        return Err("文本包含空字节，Foldo 已阻止保存。".to_string());
     }
 
     if require_existing || path.exists() {
         let original = fs::read(path).map_err(|error| format!("无法检查原文件状态：{error}"))?;
         let current_hash = hash_bytes(&original);
         if expected_sha256.is_some_and(|expected| current_hash != expected) {
-            return Err("文件已在 Kite 外被修改。请重新打开后再保存。".to_string());
+            return Err("文件已在 Foldo 外被修改。请重新打开后再保存。".to_string());
         }
     }
 
@@ -602,7 +602,7 @@ fn save_zip_entry_to(
     }
     let original = read_package(source_path)?;
     if expected_sha256.is_some_and(|expected| hash_bytes(&original) != expected) {
-        return Err("文件已在 Kite 外被修改。请重新打开后再保存。".to_string());
+        return Err("文件已在 Foldo 外被修改。请重新打开后再保存。".to_string());
     }
     let mut archive = ZipArchive::new(Cursor::new(&original))
         .map_err(|error| format!("无法读取文档包：{error}"))?;
@@ -644,7 +644,7 @@ fn save_zip_entry_to(
 
 fn validate_packaged_document_text(entry: &str, text: &str) -> Result<(), String> {
     if text.as_bytes().contains(&0) {
-        return Err("文本包含空字节，Kite 已阻止保存。".to_string());
+        return Err("文本包含空字节，Foldo 已阻止保存。".to_string());
     }
     if entry.ends_with(".json") {
         serde_json::from_str::<serde_json::Value>(text)
@@ -865,7 +865,7 @@ mod tests {
             &document.content_sha256,
         )
         .expect_err("external change must fail");
-        assert!(error.contains("Kite 外被修改"));
+        assert!(error.contains("Foldo 外被修改"));
         let _ = fs::remove_file(path);
     }
 

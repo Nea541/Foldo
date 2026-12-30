@@ -1,16 +1,16 @@
 # Kite Workbench 架构
 
 - 状态：P0 规范；macOS Mindmap 已接入 `document_*`、`mindmap_content` 和 `mindmap_import_*`；Windows Mindmap 适配仍由 #251 跟踪
-- 总 Issue：[#244](https://github.com/wyz541/Kite/issues/244)
-- 设计讨论：[#192](https://github.com/wyz541/Kite/discussions/192)
-- Core：[#245](https://github.com/wyz541/Kite/issues/245)
-- 交互规范：[#246](https://github.com/wyz541/Kite/issues/246)
-- Windows：[#247](https://github.com/wyz541/Kite/issues/247)
-- macOS：[#248](https://github.com/wyz541/Kite/issues/248)
-- Git：[#249](https://github.com/wyz541/Kite/issues/249)
-- Markdown：[#250](https://github.com/wyz541/Kite/issues/250)
-- Mindmap 与 DOCX/XLSX：[#251](https://github.com/wyz541/Kite/issues/251)
-- 双平台验收：[#252](https://github.com/wyz541/Kite/issues/252)
+- 总 Issue：[#244](https://github.com/Nea541/Foldo/issues/244)
+- 设计讨论：[#192](https://github.com/Nea541/Foldo/discussions/192)
+- Core：[#245](https://github.com/Nea541/Foldo/issues/245)
+- 交互规范：[#246](https://github.com/Nea541/Foldo/issues/246)
+- Windows：[#247](https://github.com/Nea541/Foldo/issues/247)
+- macOS：[#248](https://github.com/Nea541/Foldo/issues/248)
+- Git：[#249](https://github.com/Nea541/Foldo/issues/249)
+- Markdown：[#250](https://github.com/Nea541/Foldo/issues/250)
+- Mindmap 与 DOCX/XLSX：[#251](https://github.com/Nea541/Foldo/issues/251)
+- 双平台验收：[#252](https://github.com/Nea541/Foldo/issues/252)
 
 本文件是 Workbench 的权威规范。`platforms.md` 只描述平台分层；具体交互、模型和会话语义以本文件为准。实现与本文冲突时，先改本文再改代码。
 

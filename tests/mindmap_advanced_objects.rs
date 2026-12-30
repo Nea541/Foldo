@@ -766,7 +766,7 @@ fn typed_ffi_edits_sheet_two_and_noop_preserves_exact_bytes() {
         },
     )
     .unwrap_err();
-    assert!(error.to_string().contains("Kite 外被修改"));
+    assert!(error.to_string().contains("Foldo 外被修改"));
     assert_eq!(fs::read(&path).unwrap(), after_edit);
 
     cleanup(&path);

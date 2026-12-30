@@ -743,7 +743,7 @@ struct KiteMacApp: App {
             }
         }
 
-        MenuBarExtra("Kite 截图", systemImage: "camera.viewfinder") {
+        MenuBarExtra("Foldo 截图", systemImage: "camera.viewfinder") {
             Button("区域截图…") {
                 model.beginCapture()
             }

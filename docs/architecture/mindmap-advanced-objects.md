@@ -1,7 +1,7 @@
 # Mindmap 高级对象编辑与稳定 Reparent
 
 - 状态：Core 契约已实现；macOS/Windows 原生编辑 UI 接线仍待完成
-- Feature issue：https://github.com/wyz541/Kite/issues/186
+- Feature issue：https://github.com/Nea541/Foldo/issues/186
 - Reviewed Core baseline：`3316152d8177459ee370375bed18fa2b8432280a`
 
 ## 目标

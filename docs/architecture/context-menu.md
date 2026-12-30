@@ -2,11 +2,11 @@
 
 ## 状态与权威文档
 
-- 产品讨论：[#220](https://github.com/wyz541/Kite/discussions/220)
-- 父 Feature：[#221](https://github.com/wyz541/Kite/issues/221)
+- 产品讨论：[#220](https://github.com/Nea541/Foldo/discussions/220)
+- 父 Feature：[#221](https://github.com/Nea541/Foldo/issues/221)
 - 规范：[`context-menu-spec.md`](context-menu-spec.md)
 - 跨平台验收：[`../agent-acceptance-context-menu-v1.md`](../agent-acceptance-context-menu-v1.md)
-- Draft PR：[#233](https://github.com/wyz541/Kite/pull/233)
+- Draft PR：[#233](https://github.com/Nea541/Foldo/pull/233)
 
 `context-menu-spec.md` 是动作语义、上下文矩阵和验收不变量的权威来源。本文件只描述当前实现架构，不复制完整动作目录。
 

@@ -156,7 +156,7 @@ def main() -> None:
     parser.add_argument("--app", required=True, type=Path)
     parser.add_argument("--fixture", required=True, type=Path)
     parser.add_argument("--element-prefix", default="child，文件夹")
-    parser.add_argument("--title-prefix", default="Kite —")
+    parser.add_argument("--title-prefix", default="Foldo —")
     parser.add_argument("--relative-x", type=float, default=996)
     parser.add_argument("--relative-y", type=float, default=162)
     parser.add_argument("--hover-ms", type=int, default=220)

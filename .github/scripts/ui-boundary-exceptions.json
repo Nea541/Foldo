@@ -53,7 +53,7 @@
       "reason": "Advanced Git/SVN methods remain domain-shaped in the macOS model.",
       "acceptance": "Use canonical git_*/svn_*/vcs_* capabilities for every macOS path and remove the direct methods.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-model-favorites",
@@ -69,7 +69,7 @@
       "reason": "Favorites persistence remains a direct domain method in the macOS model.",
       "acceptance": "Move favorites persistence behind a canonical settings/files capability and pass migration plus macOS smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-model-platform-native",
@@ -101,7 +101,7 @@
       "reason": "Content-search pause still bypasses a canonical search lifecycle method.",
       "acceptance": "Move pause/resume into search capability or document a UI-only pause signal with fixture evidence.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-context-menu-presentation",
@@ -134,7 +134,7 @@
       "reason": "VCS menu snapshot/revalidation/control still bypasses Core capability queries and dispatch.",
       "acceptance": "Expose canonical VCS menu query/control capabilities, remove direct functions, and pass stale-revision plus menu execution fixture.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-kiteagentpanel-swift-swift-domain-object",
@@ -150,7 +150,7 @@
       "reason": "macOS UI still constructs or holds a stateful UniFFI domain object directly.",
       "acceptance": "Remove the stateful UniFFI object from Swift UI and route lifecycle/state through KiteCapabilityClient.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-kiteagentpanel-swift-swift-ffi-method",
@@ -166,7 +166,7 @@
       "reason": "macOS UI still calls a domain-shaped UniFFI method directly.",
       "acceptance": "Replace the direct UniFFI method with KiteCapabilityClient.invokeCapability and pass macOS build plus capability smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-kiteagentreviewwindow-swift-swift-ffi-method",
@@ -182,7 +182,7 @@
       "reason": "macOS UI still calls a domain-shaped UniFFI method directly.",
       "acceptance": "Replace the direct UniFFI method with KiteCapabilityClient.invokeCapability and pass macOS build plus capability smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/276"
+      "issue": "https://github.com/Nea541/Foldo/issues/276"
     },
     {
       "id": "macos-kiteagentsettingsview-swift-swift-ffi-method",
@@ -198,7 +198,7 @@
       "reason": "macOS UI still calls a domain-shaped UniFFI method directly.",
       "acceptance": "Replace the direct UniFFI method with KiteCapabilityClient.invokeCapability and pass macOS build plus capability smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-kitediffviewerwindow-swift-swift-ffi-method",
@@ -214,7 +214,7 @@
       "reason": "macOS UI still calls a domain-shaped UniFFI method directly.",
       "acceptance": "Replace the direct UniFFI method with KiteCapabilityClient.invokeCapability and pass macOS build plus capability smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/276"
+      "issue": "https://github.com/Nea541/Foldo/issues/276"
     },
     {
       "id": "macos-kitegitrebasewindow-swift-swift-ffi-method",
@@ -230,7 +230,7 @@
       "reason": "macOS UI still calls a domain-shaped UniFFI method directly.",
       "acceptance": "Replace the direct UniFFI method with KiteCapabilityClient.invokeCapability and pass macOS build plus capability smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-kitegitservice-swift-swift-ffi-method",
@@ -246,7 +246,7 @@
       "reason": "macOS UI still calls a domain-shaped UniFFI method directly.",
       "acceptance": "Replace the direct UniFFI method with KiteCapabilityClient.invokeCapability and pass macOS build plus capability smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-kitetoolregistry-swift-swift-ffi-function",
@@ -262,7 +262,7 @@
       "reason": "macOS UI still calls an exported domain function directly.",
       "acceptance": "Replace the exported domain function with a canonical capability and pass macOS build plus fixture/smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "macos-texteditorwindow-swift-swift-ffi-function",
@@ -310,7 +310,7 @@
       "reason": "The editor uses a typed in-memory edit helper for low-latency previews before the canonical save path; this direct FFI bypass should be replaced once equivalent capability performance exists.",
       "acceptance": "Keep MindmapDocumentHostSmoke and MindmapCoreSceneLayoutSmoke passing; route edits through a typed canonical Mindmap capability that preserves the measured latency.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/186"
+      "issue": "https://github.com/Nea541/Foldo/issues/186"
     },
     {
       "id": "macos-kiteccswitchagentprofilesync-swift-swift-ffi-method",
@@ -326,7 +326,7 @@
       "reason": "macOS Agent profile synchronization reads and writes agent configuration through direct UniFFI profile methods.",
       "acceptance": "Route profile synchronization through KiteCapabilityClient.invokeCapability with a profile config capability and pass macOS build plus agent workspace smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/275"
+      "issue": "https://github.com/Nea541/Foldo/issues/275"
     },
     {
       "id": "windows-actions-rs-rust-agent",
@@ -518,7 +518,7 @@
       "reason": "The dedicated Preview host still calls typed preview/document UniFFI methods directly instead of the unified capability dispatch.",
       "acceptance": "Route preview inspect and document read/save through KiteCapabilityClient, remove these fingerprints, and pass macOS Preview/Edit smoke.",
       "release_blocking": true,
-      "issue": "https://github.com/wyz541/Kite/issues/271"
+      "issue": "https://github.com/Nea541/Foldo/issues/271"
     }
   ]
 }

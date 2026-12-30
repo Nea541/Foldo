@@ -385,7 +385,7 @@ fn image_dimensions(path: &Path) -> CaptureResult<(u32, u32)> {
 
 fn map_text_error(message: String) -> CaptureError {
     let lower = message.to_ascii_lowercase();
-    let kind = if message.contains("已在 Kite 外被修改") {
+    let kind = if message.contains("已在 Foldo 外被修改") {
         CaptureErrorKind::Conflict
     } else if message.contains("超过") {
         CaptureErrorKind::InvalidInput

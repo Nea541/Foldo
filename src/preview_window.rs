@@ -2151,7 +2151,7 @@ impl PreviewWindow {
             Err(error) => {
                 let conflict = error.is_conflict();
                 tab.message = Some(if conflict {
-                    "文件已在 Kite 外被修改，保存已阻止。请重新加载。".into()
+                    "文件已在 Foldo 外被修改，保存已阻止。请重新加载。".into()
                 } else {
                     error.message.clone().into()
                 });
@@ -2891,9 +2891,9 @@ impl PreviewWindow {
         }
         if let Some(tab) = self.active_tab() {
             let dirty = if tab.dirty { "● " } else { "" };
-            window.set_window_title(&format!("{dirty}{} — Kite Preview", tab.name));
+            window.set_window_title(&format!("{dirty}{} — Foldo Preview", tab.name));
         } else {
-            window.set_window_title("Kite Preview");
+            window.set_window_title("Foldo Preview");
         }
     }
 
@@ -4581,7 +4581,7 @@ pub(crate) fn open_preview_window(
         .unwrap_or_else(|| WindowBounds::centered(size(px(1_080.), px(800.)), cx));
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("Kite Preview".into()),
+            title: Some("Foldo Preview".into()),
             ..Default::default()
         }),
         window_bounds: Some(bounds),

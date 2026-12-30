@@ -26,7 +26,7 @@ enum KiteMindmapDirectOpen {
         do {
             guard let detected = try capability.mindmapImportSource(path: normalized) else {
                 completion(.failure(KiteMindmapDirectOpenError.unsupportedFormat(
-                    "Kite 未识别该文件格式。支持 XMind、Markdown、TXT、DOCX、HTML、FreeMind/Freeplane 和 OPML。"
+                    "Foldo 未识别该文件格式。支持 XMind、Markdown、TXT、DOCX、HTML、FreeMind/Freeplane 和 OPML。"
                 )))
                 return
             }

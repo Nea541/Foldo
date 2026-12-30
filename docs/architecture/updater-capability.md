@@ -1,21 +1,21 @@
-# Kite 更新器能力契约
+# Foldo 更新器能力契约
 
 - 状态：Core API、CLI、MCP、确定性 fixture、Windows/macOS UI、自动更新协调器与平台 helper handoff 已实现；真实 macOS app replacement/Gatekeeper/rollback 仍待物理机验收
-- 实现 Issue：[#313](https://github.com/wyz541/Kite/issues/313)
-- 父 Issue：[#276](https://github.com/wyz541/Kite/issues/276)
-- 性能观测：[#60](https://github.com/wyz541/Kite/issues/60)
+- 实现 Issue：[#313](https://github.com/Nea541/Foldo/issues/313)
+- 父 Issue：[#276](https://github.com/Nea541/Foldo/issues/276)
+- 性能观测：[#60](https://github.com/Nea541/Foldo/issues/60)
 - 上位约束：[能力契约与 CLI 验收](capability-contract.md)、[Core API 与多端外壳](core-api.md)
-- 现有实现背景：[Kite 更新架构](updater.md)
+- 现有实现背景：[Foldo 更新架构](updater.md)
 - 相关文档：[跨平台架构](platforms.md)、[UI 能力边界审计](ui-capability-boundary-audit.md)
 
 ## 1. 结论
 
-更新检查、版本比较、Release 资产选择、下载、断点续传、SHA-256 校验、安装编排、平台助手交接和恢复信息都属于 Kite 的 UI 无关业务能力。
+更新检查、版本比较、Release 资产选择、下载、断点续传、SHA-256 校验、安装编排、平台助手交接和恢复信息都属于 Foldo 的 UI 无关业务能力。
 
 Windows GPUI、macOS SwiftUI、`kite-cli` 与 `kite-mcp` 必须调用同一组 `updater_*` capability。UI 不得再直接调用 `updater::check_for_update()`、`updater::download_update()`、`UpdateInfo::download()`、`updater::install_windows_update()` 或 Swift 中另一套版本/资产选择逻辑。
 
 ```text
-固定 Kite Release 源
+固定 Foldo Release 源
         │
         ▼
 updater 领域实现
@@ -47,9 +47,9 @@ updater 领域实现
 
 ### 1.1 与现有 `updater.md` 的关系
 
-现有 [Kite 更新架构](updater.md) 描述了历史设计，其中以下内容已被当前代码和本契约取代：
+现有 [Foldo 更新架构](updater.md) 描述了历史设计，其中以下内容已被当前代码和本契约取代：
 
-- Windows 优先选择 `Kite-Setup.exe`，仅在发布中没有安装包时兼容旧版 ZIP。独立 `Kite.exe` 不参与自动更新。
+- Windows 优先选择 `Foldo-Setup.exe`，仅在发布中没有安装包时兼容旧版 ZIP。独立 `Kite.exe` 不参与自动更新。
 - 当前 Core 先读取 GitHub Release API，失败后回退 Release 页面；主分支 `Cargo.toml` 版本只能作为诊断提示，不能决定“已是最新”。
 - `updater_status`、取消、operation id、artifact identity、跨进程下载续传和安装日志恢复属于本契约新增要求。
 - UI 不得继续拥有更新状态机或直接调用平台安装助手。
@@ -61,7 +61,7 @@ updater 领域实现
 | Capability id | 用户意图 | 网络 | 只读 | destructiveHint | idempotentHint | 产生 operation |
 | --- | --- | --- | --- | --- | --- | --- |
 | `updater_check` | 比较当前构建版本并选择当前发布通道的 Release 资产 | 是 | 是 | `false` | `true` | 否 |
-| `updater_download` | 将指定 Release 资产下载到 Kite 所有更新缓存，并自动续传/校验 | 是 | 否 | `false` | `true` | 是 |
+| `updater_download` | 将指定 Release 资产下载到 Foldo 所有更新缓存，并自动续传/校验 | 是 | 否 | `false` | `true` | 是 |
 | `updater_verify` | 计算本地 artifact 的大小与 SHA-256，并与期望身份比较 | 否 | 是 | `false` | `true` | 是 |
 | `updater_install` | 校验 artifact 后将安装事务交给当前平台助手并请求重启 | 否 | 否 | `true` | `false` | 是 |
 | `updater_status` | 读取 operation、事件、阶段性结果、安装 journal 和恢复信息 | 否 | 是 | `false` | `true` | 否 |
@@ -96,8 +96,8 @@ updater 领域实现
 
 | `target` | 当前支持 | 资产匹配 | 安装方式 |
 | --- | --- | --- | --- |
-| `windows-x86_64` | Windows x64 | `Kite-Setup.exe`，旧版兼容 `Kite-v<version>-windows-x64.zip` | `windows_setup` 启动当前用户安装向导，旧版使用 `windows_zip_replace` |
-| `macos-aarch64` | macOS Apple Silicon | `Kite-v<version>-macOS-arm64.zip`，大小写不敏感 | 解压 ZIP，替换当前 `Kite.app` |
+| `windows-x86_64` | Windows x64 | `Foldo-Setup.exe`，旧版兼容 `Foldo-v<version>-windows-x64.zip` | `windows_setup` 启动当前用户安装向导，旧版使用 `windows_zip_replace` |
+| `macos-aarch64` | macOS Apple Silicon | `Foldo-v<version>-macOS-arm64.zip`，大小写不敏感 | 解压 ZIP，替换当前 `Kite.app` |
 | `auto` | 由 Core 解析为当前主机目标 | 同上 | 同上 |
 
 规则：
@@ -112,19 +112,19 @@ updater 领域实现
 
 稳定通道检查顺序：
 
-1. `GET https://api.github.com/repos/Nea541/Kite/releases/latest`。
+1. `GET https://api.github.com/repos/Nea541/Foldo/releases/latest`。
 2. 解析 Release JSON，限制 1 MiB，并验证 tag、稳定状态、平台资产与 `digest`。
-3. API 不可用、限流或响应无效时，`GET https://github.com/Nea541/Kite/releases/latest`，只接受最终跳转中的稳定 SemVer tag。
-4. 页面回退路径读取同一 tag 下的 `https://github.com/Nea541/Kite/releases/download/<tag>/SHA256SUMS.txt`。
+3. API 不可用、限流或响应无效时，`GET https://github.com/Nea541/Foldo/releases/latest`，只接受最终跳转中的稳定 SemVer tag。
+4. 页面回退路径读取同一 tag 下的 `https://github.com/Nea541/Foldo/releases/download/<tag>/SHA256SUMS.txt`。
 5. 主分支 `Cargo.toml` 只能作为诊断提示，不能替代 Release 资产元数据或 SHA-256。
 
 预览通道检查顺序：
 
-1. `GET https://api.github.com/repos/Nea541/Kite/releases?per_page=30`，响应限制 4 MiB。
+1. `GET https://api.github.com/repos/Nea541/Foldo/releases?per_page=30`，响应限制 4 MiB。
 2. 过滤草稿；按完整 SemVer 降序排列；只选择包含当前 target 规范资产名的 Release。
 3. 仅包含其他平台资产（例如 macOS-only）的 Release 必须跳过，不得阻塞 Windows 预览更新。
 4. 同一版本存在多个匹配当前 target 的资产时返回 `updater_asset_ambiguous`。
-5. 匿名 API 限流或不可用时回退 `https://github.com/Nea541/Kite/releases.atom`，从 feed 的 tag 逐个读取 `SHA256SUMS.txt` 与目标资产 HEAD 大小；输出 `source=release_feed_fallback`。
+5. 匿名 API 限流或不可用时回退 `https://github.com/Nea541/Foldo/releases.atom`，从 feed 的 tag 逐个读取 `SHA256SUMS.txt` 与目标资产 HEAD 大小；输出 `source=release_feed_fallback`。
 
 `source` 输出只允许：
 
@@ -145,8 +145,8 @@ updater 领域实现
   "version": "0.6.94",
   "channel": "stable",
   "target": "windows-x86_64",
-  "asset_name": "Kite-v0.6.94-windows-x64.zip",
-  "asset_url": "https://github.com/Nea541/Kite/releases/download/v0.6.94/Kite-v0.6.94-windows-x64.zip",
+  "asset_name": "Foldo-v0.6.94-windows-x64.zip",
+  "asset_url": "https://github.com/Nea541/Foldo/releases/download/v0.6.94/Foldo-v0.6.94-windows-x64.zip",
   "size": 157286400,
   "sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
   "release_bound": true
@@ -158,7 +158,7 @@ updater 领域实现
 - `artifact_id` 由 `channel + target + release_tag + sha256` 确定；`channel` 为 `stable` 或 `preview`，同一字节、同一 Release、同一平台必须得到同一 id。
 - `sha256` 必须是完整 64 位 ASCII hex，输出统一小写；不接受截断、Base64、大小写混合以外的格式变体。
 - `size` 必须为正整数且不超过 256 MiB（`268435456` 字节）。
-- `asset_url` 必须以 `https://github.com/Nea541/Kite/releases/download/<release_tag>/<asset_name>` 为规范前缀；历史 `https://github.com/wyz541/kite/releases/download/` 资产地址仅作为兼容前缀接受，且仍须匹配同一 Release tag 与 basename。
+- `asset_url` 必须以 `https://github.com/Nea541/Foldo/releases/download/<release_tag>/<asset_name>` 为规范前缀；历史 `https://github.com/Nea541/Foldo/releases/download/` 资产地址仅作为兼容前缀接受，且仍须匹配同一 Release tag 与 basename。
 - URL 不得包含用户名、密码、query 或 fragment；重定向可到 GitHub 资产 CDN，但每一跳必须保持 HTTPS，最多 5 跳，跨源重定向不得携带 Cookie 或 Authorization。
 - `_redirected` 响应只作为传输细节，不得改变原始 Release 来源或 artifact identity。
 - `release_bound=true` 只允许来自 `updater_check` 的 Release API/页面回退结果或由 Core 验证的等价 fixture。`updater_install` 拒绝 `release_bound=false`。
@@ -186,13 +186,13 @@ updater 领域实现
 唯一允许的更新来源：
 
 ```text
-https://api.github.com/repos/Nea541/Kite/releases/latest
-https://github.com/Nea541/Kite/releases/latest
-https://github.com/Nea541/Kite/releases/download/
-https://raw.githubusercontent.com/Nea541/Kite/main/Cargo.toml  # 仅诊断提示
+https://api.github.com/repos/Nea541/Foldo/releases/latest
+https://github.com/Nea541/Foldo/releases/latest
+https://github.com/Nea541/Foldo/releases/download/
+https://raw.githubusercontent.com/Nea541/Foldo/main/Cargo.toml  # 仅诊断提示
 ```
 
-客户端不保存 GitHub Token，不发送 `Authorization`，不使用用户 GitHub Cookie，不访问任意用户提供 URL。Fixture、代理或 DNS 都不能改变 `Nea541/Kite` 这一事实源；`wyz541/kite` 只作为历史 GitHub 重定向兼容路径。
+客户端不保存 GitHub Token，不发送 `Authorization`，不使用用户 GitHub Cookie，不访问任意用户提供 URL。Fixture、代理或 DNS 都不能改变 `Nea541/Foldo` 这一事实源；`Nea541/Foldo` 只作为历史 GitHub 重定向兼容路径。
 
 ### 4.2 请求头与隐私
 
@@ -201,7 +201,7 @@ https://raw.githubusercontent.com/Nea541/Kite/main/Cargo.toml  # 仅诊断提示
 - `Accept: application/vnd.github+json`，仅 Release API。
 - `X-GitHub-Api-Version: 2022-11-28`，仅 Release API。
 - `Accept: application/octet-stream`，仅资产下载。
-- `User-Agent: Kite/<current-version> (+https://github.com/Nea541/Kite)`。
+- `User-Agent: Kite/<current-version> (+https://github.com/Nea541/Foldo)`。
 - Range 下载所需的 `Range` 头。
 
 禁止：
@@ -308,8 +308,8 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
       "version": "0.6.94",
       "channel": "stable",
       "target": "windows-x86_64",
-      "asset_name": "Kite-v0.6.94-windows-x64.zip",
-      "asset_url": "https://github.com/Nea541/Kite/releases/download/v0.6.94/Kite-v0.6.94-windows-x64.zip",
+      "asset_name": "Foldo-v0.6.94-windows-x64.zip",
+      "asset_url": "https://github.com/Nea541/Foldo/releases/download/v0.6.94/Foldo-v0.6.94-windows-x64.zip",
       "size": 157286400,
       "sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
       "release_bound": true
@@ -322,7 +322,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
       "indeterminate": false
     },
     "partial": {
-      "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Kite-v0.6.94-windows-x64.zip.part",
+      "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Foldo-v0.6.94-windows-x64.zip.part",
       "verified": false,
       "resumed_from_bytes": 0,
       "handed_off": false,
@@ -339,7 +339,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
       "safe_to_retry": true,
       "resume_supported": true,
       "resume_offset": 1048576,
-      "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Kite-v0.6.94-windows-x64.zip.part",
+      "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Foldo-v0.6.94-windows-x64.zip.part",
       "install_journal_path": null,
       "guidance": "Re-run updater_download with the same artifact to resume from the recorded partial metadata."
     }
@@ -430,7 +430,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
 
 ### 6.1 `updater_check`
 
-用户意图：比较当前完整构建版本与固定 Kite Release 通道（`auto`、`stable` 或 `preview`），并返回当前 target 的 artifact 选择。
+用户意图：比较当前完整构建版本与固定 Foldo Release 通道（`auto`、`stable` 或 `preview`），并返回当前 target 的 artifact 选择。
 
 输入：
 
@@ -491,8 +491,8 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
   "latest": {
     "version": "0.6.94",
     "release_tag": "v0.6.94",
-    "release_name": "Kite v0.6.94",
-    "release_url": "https://github.com/Nea541/Kite/releases/tag/v0.6.94",
+    "release_name": "Foldo v0.6.94",
+    "release_url": "https://github.com/Nea541/Foldo/releases/tag/v0.6.94",
     "published_at": "2026-11-30T10:00:00Z",
     "release_notes": "## Highlights\n- Faster directory loading.\n"
   },
@@ -505,8 +505,8 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
     "version": "0.6.94",
     "channel": "stable",
     "target": "windows-x86_64",
-    "asset_name": "Kite-v0.6.94-windows-x64.zip",
-    "asset_url": "https://github.com/Nea541/Kite/releases/download/v0.6.94/Kite-v0.6.94-windows-x64.zip",
+    "asset_name": "Foldo-v0.6.94-windows-x64.zip",
+    "asset_url": "https://github.com/Nea541/Foldo/releases/download/v0.6.94/Foldo-v0.6.94-windows-x64.zip",
     "size": 157286400,
     "sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
     "release_bound": true
@@ -535,7 +535,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
 
 ### 6.2 `updater_download`
 
-用户意图：将 `updater_check` 返回的 artifact 下载到 Kite 所有更新缓存，支持断点续传，并在完成时强校验大小和 SHA-256。
+用户意图：将 `updater_check` 返回的 artifact 下载到 Foldo 所有更新缓存，支持断点续传，并在完成时强校验大小和 SHA-256。
 
 输入：
 
@@ -572,7 +572,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
         "channel": { "type": "string", "enum": ["stable", "preview"] },
         "target": { "type": "string", "enum": ["windows-x86_64", "macos-aarch64"] },
         "asset_name": { "type": "string", "minLength": 1 },
-        "asset_url": { "type": "string", "pattern": "^https://github\\.com/(?:Nea541/Kite|wyz541/kite)/releases/download/" },
+        "asset_url": { "type": "string", "pattern": "^https://github\\.com/(?:Nea541/Kite|Nea541/Foldo)/releases/download/" },
         "size": { "type": "integer", "minimum": 1, "maximum": 268435456 },
         "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
         "release_bound": { "type": "boolean", "const": true }
@@ -607,7 +607,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
 语义：
 
 - Core 必须重新检查 artifact target 是否等于当前主机、SemVer 是否高于当前版本、asset name/URL 是否符合固定 Release 规则、size/hash 是否合法。
-- `release_bound=false`、非 Kite URL、target 不匹配、版本不高于当前版本、重复/歧义资产一律在创建 download operation 前失败。
+- `release_bound=false`、非 Foldo URL、target 不匹配、版本不高于当前版本、重复/歧义资产一律在创建 download operation 前失败。
 - 最终缓存目录由 Core 选择，不能由公开输入指定，以防覆盖用户文件：
 
 ```text
@@ -629,7 +629,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
   "artifact_id": "kite:stable:windows-x86_64:v0.6.94:sha256:9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
   "release_tag": "v0.6.94",
   "target": "windows-x86_64",
-  "asset_name": "Kite-v0.6.94-windows-x64.zip",
+  "asset_name": "Foldo-v0.6.94-windows-x64.zip",
   "expected_size": 157286400,
   "expected_sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
   "etag": "\"fixture-etag\"",
@@ -650,13 +650,13 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
     "version": "0.6.94",
     "channel": "stable",
     "target": "windows-x86_64",
-    "asset_name": "Kite-v0.6.94-windows-x64.zip",
-    "asset_url": "https://github.com/Nea541/Kite/releases/download/v0.6.94/Kite-v0.6.94-windows-x64.zip",
+    "asset_name": "Foldo-v0.6.94-windows-x64.zip",
+    "asset_url": "https://github.com/Nea541/Foldo/releases/download/v0.6.94/Foldo-v0.6.94-windows-x64.zip",
     "size": 157286400,
     "sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
     "release_bound": true
   },
-  "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Kite-v0.6.94-windows-x64.zip",
+  "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Foldo-v0.6.94-windows-x64.zip",
   "verified": true,
   "reused_existing": false,
   "downloaded_bytes": 157286400,
@@ -725,10 +725,10 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
 
 ```json
 {
-  "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Kite-v0.6.94-windows-x64.zip",
+  "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Foldo-v0.6.94-windows-x64.zip",
   "identity_scope": "release",
   "artifact_id": "kite:stable:windows-x86_64:v0.6.94:sha256:9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
-  "asset_name": "Kite-v0.6.94-windows-x64.zip",
+  "asset_name": "Foldo-v0.6.94-windows-x64.zip",
   "size": 157286400,
   "sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
   "expected_sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
@@ -878,7 +878,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
 2. `artifact.release_bound=true`。
 3. `confirmed_version == artifact.version`。
 4. `restart=true`；v1 不支持“安装但不重启”。
-5. 当前进程确实处于可自动更新的 packaged Kite 上下文，或测试 fixture 显式注入 fake helper。
+5. 当前进程确实处于可自动更新的 packaged Foldo 上下文，或测试 fixture 显式注入 fake helper。
 6. artifact 路径是普通文件，当前大小和 SHA-256 与 artifact 完全一致。
 7. target 与当前平台、当前版本、安装目录和文件类型一致。
 
@@ -908,7 +908,9 @@ Windows 安装包必须与最新稳定版的资产名称、URL、大小及 SHA-2
 - 拒绝绝对路径、`..`、NUL、重复路径、大小写/Unicode 归一化碰撞、符号链接、junction、设备文件和越界目录。
 - helper 只复制受管文件，不执行包内脚本、DLL 搜索路径或任意可执行文件。
 
-macOS artifact 是 ZIP：
+macOS 发布包使用 `Foldo.app`，旧版兼容包保留 `Kite.app`。两者均保留 `Contents/MacOS/Kite` 可执行文件和 `com.wyz541.kite` 标识。
+
+旧版 macOS artifact 是 ZIP：
 
 - 必须包含 `Kite.app/Contents/Info.plist` 与可执行 `Kite.app/Contents/MacOS/Kite`。
 - `CFBundleIdentifier` 必须为 `com.wyz541.kite`。
@@ -932,7 +934,7 @@ macOS artifact 是 ZIP：
 助手是 backend，不是 capability 事实源。核心分工：
 
 - Core：版本/资产选择、artifact 身份、SHA-256、预检、安装 journal、operation/event、错误映射和 helper 参数生成。
-- Helper：等待目标 Kite 退出，创建 staging/backup，解压受管内容，原子替换，验证已安装字节，启动新版本，回滚，写 helper log 与 journal。
+- Helper：等待目标 Foldo 退出，创建 staging/backup，解压受管内容，原子替换，验证已安装字节，启动新版本，回滚，写 helper log 与 journal。
 - UI：显示确认，调用 `updater_install`，在返回 `handed_off` 后退出/允许 helper 继续；不自行判断备份、解压、版本或回滚。
 - Helper 不得联网、检查 Release、比较版本、读取用户文件、选择 artifact、生成下载 URL 或修改 SHA-256 期望值。
 
@@ -949,7 +951,7 @@ Helper 调用参数必须使用进程参数数组，不经过 shell 字符串拼
 --log <absolute-kite-owned-log>
 ```
 
-Windows 的 `windows_setup` 流程在用户确认后等待 GPUI 退出，停止安装目录中的 Kensaku 进程，复核 SHA-256 后打开交互式安装向导。NSIS 负责当前用户安装、开始菜单和卸载入口。便携版文件保持原样。用户可在向导中取消或选择安装完成后启动 Kite。
+Windows 的 `windows_setup` 流程在用户确认后等待 GPUI 退出，停止安装目录中的 Kensaku 进程，复核 SHA-256 后打开交互式安装向导。NSIS 负责当前用户安装、开始菜单和卸载入口。便携版文件保持原样。用户可在向导中取消或选择安装完成后启动 Foldo。
 
 旧版 Windows ZIP 继续使用 PowerShell 替换流程。
 
@@ -958,7 +960,7 @@ Windows 的 `windows_setup` 流程在用户确认后等待 GPUI 退出，停止�
 - 使用 .NET SHA-256 API，不依赖 `Get-FileHash` 模块。
 - 使用兼容的 ZIP API，不依赖可能缺失的 PowerShell 参数重载。
 - 先校验 artifact hash，再备份、替换、验证目标文件 hash、启动新 EXE；任一阶段失败恢复旧文件并以 journal 记录。
-- 只结束当前 Kite 同名进程与目标目录内的 Kensaku sidecar，不能泛杀其他程序。
+- 只结束当前 Foldo 同名进程与目标目录内的 Kensaku sidecar，不能泛杀其他程序。
 - 使用 `Kite.exe.old`/事务目录的兼容文件锁重试，不删除用户无关文件。
 
 macOS helper 可以沿用 Bash/`ditto` 方案，但必须：
@@ -1048,7 +1050,7 @@ Journal state 只允许：
       "indeterminate": false
     },
     "partial": {
-      "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Kite-v0.6.94-windows-x64.zip",
+      "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Foldo-v0.6.94-windows-x64.zip",
       "verified": true,
       "handed_off": true,
       "helper_pid": 4242,
@@ -1072,7 +1074,7 @@ Journal state 只允许：
       "safe_to_retry": false,
       "resume_supported": false,
       "resume_offset": null,
-      "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Kite-v0.6.94-windows-x64.zip",
+      "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Foldo-v0.6.94-windows-x64.zip",
       "install_journal_path": "C:/Users/example/AppData/Local/Kite/updates/install-uop_01JABCDEF0123456789012345.json",
       "guidance": "The platform helper now owns the replacement transaction. Reopen the journal on next launch or query updater_status."
     }
@@ -1162,7 +1164,7 @@ Journal state 只允许：
 | `updater_release_version_invalid` | External | 6 | 是 | 等待 Release tag 修复；不要猜版本 |
 | `updater_asset_missing` | NotFound | 4 | 否 | 该版本没有当前平台包；等待新 Release |
 | `updater_asset_ambiguous` | Conflict | 5 | 否 | 修正 Release 资产命名；不要自动挑选 |
-| `updater_asset_url_untrusted` | Forbidden | 3 | 否 | 拒绝更新；只接受固定 Kite Release URL |
+| `updater_asset_url_untrusted` | Forbidden | 3 | 否 | 拒绝更新；只接受固定 Foldo Release URL |
 | `updater_checksum_missing` | External | 6 | 是 | 等待 Release 补充 SHA-256 后重试 |
 | `updater_checksum_invalid` | External | 6 | 是 | 等待 Release checksum 修复 |
 | `updater_checksum_ambiguous` | Conflict | 5 | 否 | 修正 SHA256SUMS 重复声明 |
@@ -1180,7 +1182,7 @@ Journal state 只允许：
 | `updater_disk_space_insufficient` | External | 6 | 是 | 释放磁盘空间后重试 |
 | `updater_transfer_interrupted` | External | 6 | 是 | 保留匹配的 partial，使用相同 artifact 续传 |
 | `updater_range_invalid` | Conflict | 5 | 是 | Core 丢弃 partial 并从零重试 |
-| `updater_target_not_writable` | Forbidden | 3 | 否 | 将 Kite 移到可写目录或以有权限方式安装 |
+| `updater_target_not_writable` | Forbidden | 3 | 否 | 将 Foldo 移到可写目录或以有权限方式安装 |
 | `updater_target_not_app_bundle` | InvalidInput | 2 | 否 | 使用 packaged macOS `Kite.app` |
 | `updater_target_changed` | Conflict | 5 | 是 | 重新检查目标和 artifact 后重试 |
 | `updater_install_unsupported` | InvalidInput | 2 | 否 | 通过打包版 UI 或受支持平台助手安装 |
@@ -1250,8 +1252,8 @@ stdout 是 `updater_check` 的 `CoreResult`。如果没有新版本：
     "latest": {
       "version": "0.6.94",
       "release_tag": "v0.6.94",
-      "release_name": "Kite v0.6.94",
-      "release_url": "https://github.com/Nea541/Kite/releases/tag/v0.6.94",
+      "release_name": "Foldo v0.6.94",
+      "release_url": "https://github.com/Nea541/Foldo/releases/tag/v0.6.94",
       "published_at": "2026-11-30T10:00:00Z",
       "release_notes": ""
     },
@@ -1313,7 +1315,7 @@ kite-cli updater cancel uop_01JABCDEF0123456789012345 --wait-ms 30000
         "indeterminate": false
       },
       "partial": {
-        "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Kite-v0.6.94-windows-x64.zip.part",
+        "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Foldo-v0.6.94-windows-x64.zip.part",
         "verified": false,
         "resumed_from_bytes": 0,
         "handed_off": false,
@@ -1360,12 +1362,12 @@ kite-cli updater cancel uop_01JABCDEF0123456789012345 --wait-ms 30000
 
 ```bash
 # 本地完整性校验，不声明 Release 来源
-kite-cli --read-only updater verify ./Kite-v0.6.94-windows-x64.zip \
+kite-cli --read-only updater verify ./Foldo-v0.6.94-windows-x64.zip \
   --sha256 9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63 \
   --size 157286400
 
 # Release-bound 校验
-kite-cli --read-only updater verify ./Kite-v0.6.94-windows-x64.zip \
+kite-cli --read-only updater verify ./Foldo-v0.6.94-windows-x64.zip \
   --artifact-file ./artifact.json --wait-ms 30000
 ```
 
@@ -1376,7 +1378,7 @@ kite-cli --read-only updater verify ./Kite-v0.6.94-windows-x64.zip \
 ```bash
 # 安装必须由用户显式确认，并绑定版本
 kite-cli --confirm updater install \
-  ./Kite-v0.6.94-windows-x64.zip \
+  ./Foldo-v0.6.94-windows-x64.zip \
   --artifact-file ./artifact.json \
   --confirmed-version 0.6.94 \
   --wait-for-handoff-ms 10000
@@ -1465,8 +1467,8 @@ CLI 安装限制：
       "version": "0.6.94",
       "channel": "stable",
       "target": "windows-x86_64",
-      "asset_name": "Kite-v0.6.94-windows-x64.zip",
-      "asset_url": "https://github.com/Nea541/Kite/releases/download/v0.6.94/Kite-v0.6.94-windows-x64.zip",
+      "asset_name": "Foldo-v0.6.94-windows-x64.zip",
+      "asset_url": "https://github.com/Nea541/Foldo/releases/download/v0.6.94/Foldo-v0.6.94-windows-x64.zip",
       "size": 157286400,
       "sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
       "release_bound": true
@@ -1503,15 +1505,15 @@ MCP 启动成功时 `isError=false`，返回 envelope；后续由 `updater_statu
 {
   "name": "updater_install",
   "arguments": {
-    "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Kite-v0.6.94-windows-x64.zip",
+    "artifact_path": "C:/Users/example/AppData/Local/Kite/updates/0.6.94/Foldo-v0.6.94-windows-x64.zip",
     "artifact": {
       "artifact_id": "kite:stable:windows-x86_64:v0.6.94:sha256:9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
       "release_tag": "v0.6.94",
       "version": "0.6.94",
       "channel": "stable",
       "target": "windows-x86_64",
-      "asset_name": "Kite-v0.6.94-windows-x64.zip",
-      "asset_url": "https://github.com/Nea541/Kite/releases/download/v0.6.94/Kite-v0.6.94-windows-x64.zip",
+      "asset_name": "Foldo-v0.6.94-windows-x64.zip",
+      "asset_url": "https://github.com/Nea541/Foldo/releases/download/v0.6.94/Foldo-v0.6.94-windows-x64.zip",
       "size": 157286400,
       "sha256": "9d1d67a1e6d4bf8f4cc7ca5b2e862bb9ab72e6dd2a1f0b59f76f7c2f01851a63",
       "release_bound": true
@@ -1535,7 +1537,7 @@ MCP/CLI `--read-only` 是服务级模式，客户端不能通过 `_meta` 覆盖�
 
 | UI 意图 | Windows GPUI 当前入口 | macOS SwiftUI 当前入口 | Canonical capability |
 | --- | --- | --- | --- |
-| 检查更新 | `Kite > 检查更新…`、设置“更新”页 | App 菜单、设置“更新”页 | `updater_check` |
+| 检查更新 | `Foldo > 检查更新…`、设置“更新”页 | App 菜单、设置“更新”页 | `updater_check` |
 | 下载更新 | 设置页“下载并安装” | 设置页安装按钮 | `updater_download` |
 | 校验已下载包 | 下载完成内部校验 | 下载完成后内部校验 | `updater_verify` |
 | 安装并重启 | 下载后的安装动作 | `installAvailableUpdate()` | `updater_install` |
@@ -1612,7 +1614,7 @@ tests/fixtures/updater/
   release-bad-asset.json
   SHA256SUMS-v0.6.94.txt
   artifacts/
-    Kite-v0.6.94-windows-x64.zip
+    Foldo-v0.6.94-windows-x64.zip
     Kite-v0.5.10-windows-x64.zip
   install/
     helper-success.json

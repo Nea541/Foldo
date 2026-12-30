@@ -217,7 +217,7 @@ struct KiteSidebar: View {
                     Image(systemName: "arrow.down.circle.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Color.accentColor)
-                        .help("发现 Kite 新版本")
+                        .help("发现 Foldo 新版本")
                 }
             }
             .foregroundStyle(.secondary)
@@ -234,8 +234,8 @@ struct KiteSidebar: View {
         }
         .buttonStyle(.plain)
         .onHover { isSettingsButtonHovering = $0 }
-        .help("Kite 设置")
-        .accessibilityLabel("Kite 设置")
+        .help("Foldo 设置")
+        .accessibilityLabel("Foldo 设置")
         .accessibilityHint("打开设置窗口")
     }
 

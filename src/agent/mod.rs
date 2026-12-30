@@ -215,9 +215,9 @@ impl PermissionPolicy {
 
     pub const fn summary(self) -> &'static str {
         match self {
-            Self::ReadOnly => "Kite 拒绝写入、命令和网络授权请求；不沙箱化外部 Agent。",
+            Self::ReadOnly => "Foldo 拒绝写入、命令和网络授权请求；不沙箱化外部 Agent。",
             Self::ConfirmWrites => "仅对 Profile 声明的能力逐次确认；始终允许由 Agent 解释。",
-            Self::AgentManaged => "Kite 不强制限制；能力声明仅供展示，实际边界由 Agent 管理。",
+            Self::AgentManaged => "Foldo 不强制限制；能力声明仅供展示，实际边界由 Agent 管理。",
         }
     }
 }

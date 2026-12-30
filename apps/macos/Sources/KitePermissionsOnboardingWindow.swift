@@ -31,7 +31,7 @@ final class KitePermissionsOnboardingWindowController: NSWindowController, NSWin
             backing: .buffered,
             defer: false
         )
-        window.title = "Kite 文件访问权限"
+        window.title = "Foldo 文件访问权限"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -111,7 +111,7 @@ private struct KitePermissionsOnboardingView: View {
                         VStack(spacing: 8) {
                             Text("一次授权，访问所有文件夹")
                                 .font(.system(size: 24, weight: .semibold))
-                            Text("macOS 默认会对文稿、桌面、外部磁盘等位置逐项询问。启用“完全磁盘访问权限”后，Kite 可以稳定浏览整个文件系统，减少重复弹窗。")
+                            Text("macOS 默认会对文稿、桌面、外部磁盘等位置逐项询问。启用“完全磁盘访问权限”后，Foldo 可以稳定浏览整个文件系统，减少重复弹窗。")
                                 .font(.system(size: 12.5))
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
@@ -124,7 +124,7 @@ private struct KitePermissionsOnboardingView: View {
                         permissionStatus
 
                         HStack(spacing: 10) {
-                            Button("在 Finder 中显示 Kite") {
+                            Button("在 Finder 中显示 Foldo") {
                                 NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
                             }
                             .buttonStyle(.bordered)
@@ -151,7 +151,7 @@ private struct KitePermissionsOnboardingView: View {
 
                     Spacer(minLength: 12)
 
-                    Button("重新启动 Kite") {
+                    Button("重新启动 Foldo") {
                         restartApplication()
                     }
                     .buttonStyle(.bordered)
@@ -189,7 +189,7 @@ private struct KitePermissionsOnboardingView: View {
                         .resizable()
                         .interpolation(.high)
                         .frame(width: 54, height: 54)
-                    Text("Kite")
+                    Text("Foldo")
                         .font(.system(size: 11, weight: .semibold))
                 }
                 .frame(width: 82)
@@ -263,7 +263,7 @@ private struct KitePermissionsOnboardingView: View {
                         Image(nsImage: NSApp.applicationIconImage)
                             .resizable()
                             .frame(width: 20, height: 20)
-                        Text("Kite")
+                        Text("Foldo")
                             .font(.system(size: 9, weight: .medium))
                         Spacer()
                         Capsule()
@@ -305,8 +305,8 @@ private struct KitePermissionsOnboardingView: View {
             )
             permissionStep(
                 number: "2",
-                title: "打开 Kite 开关",
-                detail: "在“完全磁盘访问权限”中启用 Kite。",
+                title: "打开 Foldo 开关",
+                detail: "在“完全磁盘访问权限”中启用 Foldo。",
                 systemImage: "switch.2"
             )
             permissionStep(
@@ -367,7 +367,7 @@ private struct KitePermissionsOnboardingView: View {
                 Text(status == .granted ? "已检测到完全磁盘访问权限" : "等待在系统设置中授权")
                     .font(.system(size: 11.5, weight: .semibold))
                 Text(status == .granted
-                    ? "建议重新启动 Kite，确保所有目录访问立即使用新权限。"
+                    ? "建议重新启动 Foldo，确保所有目录访问立即使用新权限。"
                     : "授权后返回此窗口，点击“重新检测”。")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)

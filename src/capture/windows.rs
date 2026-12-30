@@ -78,7 +78,7 @@ const WGC_STREAM_FRAME_CAPACITY: usize = 2;
 const WGC_STREAM_POLL_INTERVAL: Duration = Duration::from_millis(25);
 const THUMBNAIL_WIDTH: u32 = 320;
 const THUMBNAIL_HEIGHT: u32 = 180;
-const WINDOWS_SHARE_TITLE: &str = "Kite screenshot";
+const WINDOWS_SHARE_TITLE: &str = "Foldo screenshot";
 
 static DPI_AWARENESS: Once = Once::new();
 
@@ -693,7 +693,7 @@ pub(crate) fn share_image_to_system(bytes: &[u8], window_handle: u64) -> Capture
             "unsupported_platform_backend",
             "output.share requires a host window on Windows",
         )
-        .with_recovery("Invoke system sharing from the Kite capture editor window.")
+        .with_recovery("Invoke system sharing from the Foldo capture editor window.")
         .with_details(serde_json::json!({
             "capability": "output.share",
             "platform": "windows",
@@ -782,7 +782,7 @@ fn share_ui_error(message: impl Into<String>) -> CaptureError {
     CaptureError::new(CaptureErrorKind::External, "share_ui_unavailable", message)
         .retryable(true)
         .with_recovery(
-            "Verify Windows sharing is enabled, then retry from the Kite capture editor.",
+            "Verify Windows sharing is enabled, then retry from the Foldo capture editor.",
         )
 }
 

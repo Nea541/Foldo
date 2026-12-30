@@ -183,7 +183,7 @@ fn build_tray() -> Result<TrayIcon, InstallError> {
     let icon = Icon::from_resource(1, None)
         .map_err(|error| InstallError::new(InstallErrorKind::TrayIcon, error.to_string()))?;
     TrayIconBuilder::new()
-        .with_tooltip("Kite 截图 · Ctrl+Alt+S")
+        .with_tooltip("Foldo 截图 · Ctrl+Alt+S")
         .with_menu(Box::new(menu))
         .with_menu_on_left_click(false)
         .with_icon(icon)

@@ -173,7 +173,7 @@ final class KiteArchiveProgressWindowController: NSWindowController, NSWindowDel
             backing: .buffered,
             defer: false
         )
-        window.title = "Kite \(state.operation.name)进度"
+        window.title = "Foldo \(state.operation.name)进度"
         window.contentMinSize = NSSize(width: 480, height: 300)
         window.isReleasedWhenClosed = false
         super.init(window: window)

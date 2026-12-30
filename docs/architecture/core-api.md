@@ -1,8 +1,8 @@
 # Kite Core API 与多端外壳
 
 - 状态：全局架构约束已采纳
-- 决策：[Issue #259](https://github.com/wyz541/Kite/issues/259)
-- 来源：[Discussion #258](https://github.com/wyz541/Kite/discussions/258)
+- 决策：[Issue #259](https://github.com/Nea541/Foldo/issues/259)
+- 来源：[Discussion #258](https://github.com/Nea541/Foldo/discussions/258)
 - 完整规范：[能力契约与 CLI 验收](capability-contract.md)
 
 ## 结论

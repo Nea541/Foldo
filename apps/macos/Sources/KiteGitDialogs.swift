@@ -503,7 +503,7 @@ private struct KiteGitCloneView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("克隆 Git 仓库")
                     .font(.system(size: 20, weight: .semibold))
-                Text("克隆在后台进行，可随时取消。完成后 Kite 会打开目标目录。")
+                Text("克隆在后台进行，可随时取消。完成后 Foldo 会打开目标目录。")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
             }

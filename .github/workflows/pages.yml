@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "prototypes/macos-three-column-ui/**"
+      - "assets/icon/kite-icon.svg"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -27,6 +28,9 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+
+      - name: Copy the application icon
+        run: cp assets/icon/kite-icon.svg prototypes/macos-three-column-ui/foldo.svg
 
       - name: Upload interaction demo
         uses: actions/upload-pages-artifact@v3

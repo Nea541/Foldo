@@ -1100,7 +1100,7 @@ pub(crate) fn open_git_tools_window(
 ) -> Result<(), String> {
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("Kite Git".into()),
+            title: Some("Foldo Git".into()),
             ..Default::default()
         }),
         window_bounds: Some(WindowBounds::centered(size(px(960.), px(720.)), cx)),

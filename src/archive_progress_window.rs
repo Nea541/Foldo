@@ -340,7 +340,7 @@ fn start_operation(
 
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some(format!("Kite {operation}进度").into()),
+            title: Some(format!("Foldo {operation}进度").into()),
             ..Default::default()
         }),
         window_bounds: Some(WindowBounds::centered(size(px(560.), px(340.)), cx)),

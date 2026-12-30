@@ -1,11 +1,11 @@
 # Kite 预览与文档编辑能力契约
 
 - 状态：Core API、CLI、MCP 与 Windows/macOS 现有内容宿主已迁移；独立 Preview/Edit 宿主由 #271/#315 跟踪
-- 父任务：[Issue #276](https://github.com/wyz541/Kite/issues/276)
-- 能力任务：[Issue #304](https://github.com/wyz541/Kite/issues/304)
-- Preview/Edit 宿主：[Issue #271](https://github.com/wyz541/Kite/issues/271)
-- Workbench 模型：[Issue #245](https://github.com/wyz541/Kite/issues/245)
-- Markdown Provider：[Issue #250](https://github.com/wyz541/Kite/issues/250)
+- 父任务：[Issue #276](https://github.com/Nea541/Foldo/issues/276)
+- 能力任务：[Issue #304](https://github.com/Nea541/Foldo/issues/304)
+- Preview/Edit 宿主：[Issue #271](https://github.com/Nea541/Foldo/issues/271)
+- Workbench 模型：[Issue #245](https://github.com/Nea541/Foldo/issues/245)
+- Markdown Provider：[Issue #250](https://github.com/Nea541/Foldo/issues/250)
 - 上位约束：[能力契约与 CLI 验收](capability-contract.md)
 - Core API：[Kite Core API 与多端外壳](core-api.md)
 - 会话边界：[设置、会话与导航能力契约](settings-session-capability.md)

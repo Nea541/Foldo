@@ -125,7 +125,7 @@ impl GitError {
                 "仓库正被另一个 Git 进程占用。请等待该进程结束后重试。".to_string()
             }
             GitErrorKind::UnsupportedVersion => {
-                "当前 Git 版本低于 Kite 支持的最低版本。请升级 Git。".to_string()
+                "当前 Git 版本低于 Foldo 支持的最低版本。请升级 Git。".to_string()
             }
             GitErrorKind::NotRepository => "所选路径不在 Git 仓库中。".to_string(),
             GitErrorKind::OutsideRepository => "所选范围超出 Git 仓库。".to_string(),

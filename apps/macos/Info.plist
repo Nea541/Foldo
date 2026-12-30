@@ -45,15 +45,17 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Kite</string>
+    <string>Foldo</string>
+    <key>CFBundleDisplayName</key>
+    <string>Foldo</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.6.113</string>
+    <string>0.6.114</string>
     <key>CFBundleVersion</key>
-    <string>0.6.113</string>
+    <string>0.6.114</string>
     <key>KiteBuildVersion</key>
-    <string>0.6.113</string>
+    <string>0.6.114</string>
     <key>UTExportedTypeDeclarations</key>
     <array>
         <dict>
@@ -62,7 +64,7 @@
                 <string>public.data</string>
             </array>
             <key>UTTypeDescription</key>
-            <string>Kite File Drag Items</string>
+            <string>Foldo File Drag Items</string>
             <key>UTTypeIdentifier</key>
             <string>com.wyz541.kite.file-items</string>
         </dict>
@@ -91,6 +93,6 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSScreenCaptureUsageDescription</key>
-    <string>Kite 使用屏幕录制权限来截图、选择窗口并支持截图编辑。</string>
+    <string>Foldo 使用屏幕录制权限来截图、选择窗口并支持截图编辑。</string>
 </dict>
 </plist>

@@ -1226,7 +1226,7 @@ final class MindmapEditorModel: ObservableObject {
     func applyDocumentStyle() {
         guard let structure = graphDraft.structure.supportedStructure,
               let connectorKind = graphDraft.connectorKind.supportedConnector else {
-            errorMessage = "当前文档的图结构或连线样式未知，Kite 不会覆盖原值"
+            errorMessage = "当前文档的图结构或连线样式未知，Foldo 不会覆盖原值"
             return
         }
         performDocumentOperation(.graphStyle(MindmapDocumentStylePatchDto(
@@ -2973,7 +2973,7 @@ struct KiteMindmapEditorView: View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
-            Text("文件已在 Kite 外被修改。继续编辑会被拒绝，请先重新载入。")
+            Text("文件已在 Foldo 外被修改。继续编辑会被拒绝，请先重新载入。")
                 .font(.system(size: 11, weight: .medium))
             Spacer()
             Button("重新载入") { model.reloadFromDisk() }
@@ -4713,7 +4713,7 @@ final class KiteMindmapWindowController: NSWindowController, NSWindowDelegate {
             ) else { return }
             activateDocumentTab(path: existing.model.path)
             presentAlert(
-                title: "目标文件已在 Kite 中打开",
+                title: "目标文件已在 Foldo 中打开",
                 message: "已切换到现有文档标签页，未覆盖任何文件。请选择另一个另存为路径。"
             )
         case .available:
@@ -5834,7 +5834,7 @@ final class KiteMindmapWindowController: NSWindowController, NSWindowDelegate {
         guard let existing = controllerMatching(url: url) else { return false }
         activateDocumentTab(path: existing.model.path)
         presentAlert(
-            title: "目标文件已在 Kite 中打开",
+            title: "目标文件已在 Foldo 中打开",
             message: "已切换到现有文档标签页，未覆盖或重复注册该路径。"
         )
         return true

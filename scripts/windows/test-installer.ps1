@@ -1,9 +1,10 @@
 # Exercise the real per-user shell integration on a clean Windows runner.
 $ErrorActionPreference = 'Stop'
-$setup = Join-Path $PSScriptRoot '..\..\dist\Kite-Setup.exe'
+$setup = Join-Path $PSScriptRoot '..\..\dist\Foldo-Setup.exe'
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\Kite'
 $exe = Join-Path $installDir 'Kite.exe'
-$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Kite.lnk'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Foldo.lnk'
+$legacyShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Kite.lnk'
 $appPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\Kite.exe'
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Kite'
 $uninstaller = Join-Path $installDir 'Uninstall.exe'
@@ -15,17 +16,23 @@ function Invoke-SilentInstaller([string]$Path) {
     }
 }
 
-foreach ($path in @($installDir, $shortcut, $appPath, $uninstallKey)) {
+foreach ($path in @($installDir, $shortcut, $legacyShortcut, $appPath, $uninstallKey)) {
     if (Test-Path -LiteralPath $path) { throw "Refusing to overwrite existing Kite state: $path" }
 }
 try {
     Invoke-SilentInstaller $setup
-    # Reinstall over an existing copy without duplicating the Start menu entry.
+    # Simulate a prior Kite install at the same path, then upgrade it.
+    Move-Item -LiteralPath $shortcut -Destination $legacyShortcut
+    Set-ItemProperty -LiteralPath $uninstallKey -Name DisplayName -Value 'Kite'
     Invoke-SilentInstaller $setup
     foreach ($file in @('Kite.exe', 'kensaku-cli.exe', 'kensaku-daemon.exe', 'Uninstall.exe')) {
         if (-not (Test-Path -LiteralPath (Join-Path $installDir $file) -PathType Leaf)) {
             throw "Missing installed file: $file"
         }
+    }
+    if (Test-Path -LiteralPath $legacyShortcut) { throw 'Old Kite shortcut was not migrated' }
+    if ((Get-ItemPropertyValue -LiteralPath $uninstallKey -Name DisplayName) -ne 'Foldo') {
+        throw 'Incorrect installed display name'
     }
     if (-not (Test-Path -LiteralPath $shortcut)) { throw 'Missing Start menu shortcut' }
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
@@ -40,6 +47,6 @@ try {
 finally {
     if (Test-Path -LiteralPath $uninstaller) { Invoke-SilentInstaller $uninstaller }
 }
-foreach ($path in @($shortcut, $appPath, $uninstallKey, $installDir)) {
+foreach ($path in @($shortcut, $legacyShortcut, $appPath, $uninstallKey, $installDir)) {
     if (Test-Path -LiteralPath $path) { throw "Uninstall left behind: $path" }
 }

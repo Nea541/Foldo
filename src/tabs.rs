@@ -764,10 +764,10 @@ impl KiteWindow {
         let project_path = self
             .active_files_view()
             .map(|view| view.read(cx).current_dir().to_path_buf())
-            .unwrap_or_else(|| PathBuf::from("Kite"));
+            .unwrap_or_else(|| PathBuf::from("Foldo"));
         let project = tab_label(&project_path);
         let title = match self.active_mode {
-            WorkbenchTabKind::Files | WorkbenchTabKind::Git => format!("Kite — {project}"),
+            WorkbenchTabKind::Files | WorkbenchTabKind::Git => format!("Foldo — {project}"),
             WorkbenchTabKind::Documents => {
                 if let Some(name) = self.documents.read(cx).active_document_name() {
                     let marker = if self.documents.read(cx).active_is_dirty(cx) {
@@ -775,9 +775,9 @@ impl KiteWindow {
                     } else {
                         ""
                     };
-                    format!("Kite — {name}{marker}")
+                    format!("Foldo — {name}{marker}")
                 } else {
-                    format!("Kite — {project} · Documents")
+                    format!("Foldo — {project} · Documents")
                 }
             }
         };

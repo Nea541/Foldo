@@ -909,7 +909,7 @@ fn validate_partial_clone_path(path: &Path) -> Result<(), GitFailure> {
     if !path.is_absolute() || !is_partial_clone_path(path) {
         return Err(GitFailure::new(
             GitFailureKind::CommandFailed,
-            "拒绝操作不是 Kite 创建的不完整克隆目录。",
+            "拒绝操作不是 Foldo 创建的不完整克隆目录。",
         ));
     }
     if let Ok(metadata) = fs::symlink_metadata(path)

@@ -948,7 +948,7 @@ extension KiteGitBranchesView {
                     }
                 case .worktree:
                     HStack(spacing: 7) {
-                        Button("在 Kite 中打开") {
+                        Button("在 Foldo 中打开") {
                             if let path = reference.path {
                                 model.loadRoot(path)
                                 dismiss()

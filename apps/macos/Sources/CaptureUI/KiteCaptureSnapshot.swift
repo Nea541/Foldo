@@ -43,9 +43,9 @@ enum KiteCapturePermissionPrompt {
     static func present(_ error: Error, retry: @escaping () -> Void) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Kite 需要屏幕录制权限"
+        alert.messageText = "Foldo 需要屏幕录制权限"
         alert.informativeText = (error as? LocalizedError)?.recoverySuggestion
-            ?? "请在“系统设置 > 隐私与安全性 > 屏幕与系统音频录制”中允许 Kite，然后重新启动应用。"
+            ?? "请在“系统设置 > 隐私与安全性 > 屏幕与系统音频录制”中允许 Foldo，然后重新启动应用。"
         alert.addButton(withTitle: "打开系统设置")
         alert.addButton(withTitle: "重试")
         alert.addButton(withTitle: "取消")

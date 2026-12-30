@@ -120,7 +120,7 @@ async function verifyV1Freeze() {
   );
   const privacyPathOnly = changes.some(({ source: before, archive: after }) =>
     before.includes("/Users/") &&
-    after.includes("~/Kite/")
+    after.includes("~/Foldo/")
   );
 
   check("V1 source SHA-256 matches manifest", sourceHash === V1_MANIFEST.sourceSHA256, { sourceHash });
@@ -571,13 +571,13 @@ async function main() {
     check("keyboard tab baseline is Design System", activeTab === "Design System", activeTab);
     await dispatchKey({ key: "2", ctrlKey: true });
     activeTab = await evaluate('document.querySelector(`[data-tab-id][aria-selected="true"] .tab-label`).textContent');
-    check("Ctrl+2 switches to the Kite tab", activeTab === "Kite", activeTab);
+    check("Ctrl+2 switches to the Foldo tab", activeTab === "Foldo", activeTab);
     await dispatchKey({ key: "Tab", metaKey: true });
     activeTab = await evaluate('document.querySelector(`[data-tab-id][aria-selected="true"] .tab-label`).textContent');
     check("Command+Tab switches tabs in the demo event model", activeTab === "Design System", activeTab);
     await dispatchKey({ key: "Tab", metaKey: true, shiftKey: true });
     activeTab = await evaluate('document.querySelector(`[data-tab-id][aria-selected="true"] .tab-label`).textContent');
-    check("Command+Shift+Tab reverses tabs in the demo event model", activeTab === "Kite", activeTab);
+    check("Command+Shift+Tab reverses tabs in the demo event model", activeTab === "Foldo", activeTab);
     await dispatchKey({ key: "1", metaKey: true });
     activeTab = await evaluate('document.querySelector(`[data-tab-id][aria-selected="true"] .tab-label`).textContent');
     check("Command+1 selects the first tab", activeTab === "Design System", activeTab);
@@ -602,7 +602,7 @@ async function main() {
       focus: document.activeElement?.id,
       value: document.getElementById("pathEdit")?.value || ""
     })`);
-    check("Command+L enters path editing", pathEditor.exists && pathEditor.focus === "pathEdit" && pathEditor.value.includes("~/Kite/"), pathEditor);
+    check("Command+L enters path editing", pathEditor.exists && pathEditor.focus === "pathEdit" && pathEditor.value.includes("~/Foldo/"), pathEditor);
 
     await navigate(`${origin}/v2/`, 1440, 960);
     await evaluate('setView("columns")');
@@ -715,7 +715,7 @@ async function main() {
       name: node.name?.value,
     }));
     const requiredAccessibilityNodes = [
-      ["application", "Kite 主窗口"],
+      ["application", "Foldo 主窗口"],
       ["dialog", "Markdown 文档编辑器独立窗口"],
       ["tablist", "文档视图模式"],
       ["article", "实时 Markdown 编辑画布"],

@@ -133,8 +133,8 @@ final class KiteCaptureCoordinator {
         }
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "Kite 截图需要屏幕录制权限"
-        alert.informativeText = "Kite 仅在本机读取屏幕帧用于截图、窗口选择和标注，不会上传屏幕内容。首次截图时 macOS 会请求授权。"
+        alert.messageText = "Foldo 截图需要屏幕录制权限"
+        alert.informativeText = "Foldo 仅在本机读取屏幕帧用于截图、窗口选择和标注，不会上传屏幕内容。首次截图时 macOS 会请求授权。"
         alert.addButton(withTitle: "继续")
         alert.addButton(withTitle: "取消")
         guard alert.runModal() == .alertFirstButtonReturn else { return false }

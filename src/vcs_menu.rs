@@ -182,7 +182,7 @@ impl VcsOperationMenuState {
             Some(GitOperationState::Rebasing) => Some(Self {
                 kind: VcsOperationKind::Rebase,
                 label: if custom_rebase {
-                    "Kite 变基已暂停".to_string()
+                    "Foldo 变基已暂停".to_string()
                 } else {
                     "正在变基".to_string()
                 },

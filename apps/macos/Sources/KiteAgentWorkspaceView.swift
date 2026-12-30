@@ -1001,7 +1001,7 @@ struct KiteAgentChatSurface: View {
         } content: {
             KiteAgentMenuHeader(
                 title: "访问权限",
-                subtitle: "由当前 Harness 与 Kite 安全策略共同决定"
+                subtitle: "由当前 Harness 与 Foldo 安全策略共同决定"
             )
             ForEach(agent.selectedHarnessKind.accessOptions) { item in
                 KiteAgentMenuRow(

@@ -1,7 +1,7 @@
 # XMind 8 读取与迁移审计
 
 - 日期：2026-11-30
-- 相关 issue：https://github.com/wyz541/Kite/issues/186
+- 相关 issue：https://github.com/Nea541/Foldo/issues/186
 - Fixture：`tests/fixtures/mindmap/xmind-8-legacy.xmind`
 - SHA-256：`62d335c19a5b363f827fbaccbb1b7804484673ef64907c7fcb45a00bce09b856`
 - 来源：`https://github.com/tobyqin/xmindparser/blob/master/tests/xmind_pro.xmind`（MIT；通知见 `tests/fixtures/mindmap/LICENSE-xmindparser.txt`）

@@ -1780,7 +1780,7 @@ struct TextEditorWindowView: View {
         if state.isAcknowledged {
             return "正在保留当前编辑内容"
         }
-        return state.hasUnsavedChanges ? "外部修改与未保存内容冲突" : "文件已在 Kite 外被修改"
+        return state.hasUnsavedChanges ? "外部修改与未保存内容冲突" : "文件已在 Foldo 外被修改"
     }
 
     private func externalChangeDetail(_ state: KiteDocumentExternalChangeState) -> String {

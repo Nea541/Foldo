@@ -1,9 +1,9 @@
-# Kite 跨平台架构
+# Foldo 跨平台架构
 
 ## 结论
 
-Kite 不是单一 UI 跨平台应用。
-Kite 是共享 Rust Core 加两个原生 UI 前端。
+Foldo 不是单一 UI 跨平台应用。
+Foldo 是共享 Rust Core 加两个原生 UI 前端。
 
 | 平台 | UI | 系统集成 |
 |---|---|---|
@@ -14,8 +14,8 @@ Kite 是共享 Rust Core 加两个原生 UI 前端。
 两端不共享 UI 渲染器。
 
 macOS 原生 UI 是视觉与交互基准。
-Windows GPUI UI 按 macOS Kite UI 实现。
-该边界由 [Kite 项目宪法](../design/manifesto.md) 约束。
+Windows GPUI UI 按 macOS Foldo UI 实现。
+该边界由 [Foldo 项目宪法](../design/manifesto.md) 约束。
 
 Rust Core 的业务能力通过 Core API 分发。
 Windows/macOS UI、`kite-cli` 和 `kite-mcp` 是同一能力层的适配器，不是各自独立的业务实现。
@@ -84,7 +84,7 @@ WorkbenchShell
 
 ## 能力契约边界
 
-Kite 的业务能力不是 UI 的私有实现。
+Foldo 的业务能力不是 UI 的私有实现。
 
 ```text
 领域实现
@@ -160,7 +160,7 @@ Windows 前端负责以下能力：
 - 分栏批量选择。
 - 全局工具栏搜索。
 - 自定义详细信息列和列宽预设。
-- Kite 原生右键菜单。
+- Foldo 原生右键菜单。
 - `IContextMenu` Shell 扩展菜单。
 - WPD/MTP 设备展示。
 - WPD/MTP Shell 命名空间浏览和写入。
@@ -174,13 +174,13 @@ Windows 设备条目来自 WPD 枚举。
 设备路径是 Shell 命名空间路径，不是文件系统路径。
 `src/shell_fs.rs` 使用 `IShellItem` 和 `IEnumShellItems` 枚举目录。
 后台线程先调用 `CoInitializeEx`，再执行 Shell 枚举。
-设备内导航复用 Kite 的历史、路径栏和分栏状态。
+设备内导航复用 Foldo 的历史、路径栏和分栏状态。
 设备文件通过 Windows Shell 打开。
 设备写入使用 `IFileOperation`。
-Kite 支持复制、移动、新建、重命名和删除设备项目。
-设备项目复制使用 Kite 内部剪贴板。
+Foldo 支持复制、移动、新建、重命名和删除设备项目。
+设备项目复制使用 Foldo 内部剪贴板。
 设备删除是永久操作。设备删除不进入回收站。
-Kite 使用 Shell 属性判断重命名和删除权限。
+Foldo 使用 Shell 属性判断重命名和删除权限。
 设备根目录禁止重命名和删除。
 设备操作由 Windows Shell 执行。设备固件和驱动决定操作兼容性。
 
@@ -263,13 +263,13 @@ Agent 会话的协议、超时、错误和清理边界见 [Agent 会话与 ACP �
 
 ### Windows 渲染
 
-- GPUI 菜单显示 Kite 高频命令。
+- GPUI 菜单显示 Foldo 高频命令。
 - `Windows 原生菜单…` 打开 Shell 扩展菜单。
 - Shell 命令由 `IContextMenu` 执行。
 
 ### macOS 渲染
 
-- SwiftUI `contextMenu` 显示 Kite 高频命令。
+- SwiftUI `contextMenu` 显示 Foldo 高频命令。
 - AppKit 执行 Finder、Quick Look、分享和废纸篓操作。
 - AppKit 服务菜单提供系统服务。
 - macOS UI 按 HIG 隐藏不可用项。
@@ -277,7 +277,7 @@ Agent 会话的协议、超时、错误和清理边界见 [Agent 会话与 ACP �
 
 ## 导航入口
 
-Kite 只保留一个路径跳转入口。
+Foldo 只保留一个路径跳转入口。
 路径输入栏负责绝对路径、相对路径、`~` 和 `/`。
 菜单栏的“导航”菜单提供路径聚焦和全局搜索入口。
 工具栏的上一级按钮负责父目录导航。
@@ -299,7 +299,7 @@ macOS 在纵向列表边界拦截剩余事件。
 
 ## 默认文件夹打开方式
 
-Kite 支持将自身设为默认文件查看器。
+Foldo 支持将自身设为默认文件查看器。
 Windows 使用当前用户 `Folder\shell\open` 和 `Folder\shell\explore`。
 macOS 13 到 15 使用 LaunchServices `public.folder`。
 macOS 26 及更高版本使用全局 `NSFileViewer` 偏好。

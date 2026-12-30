@@ -11,11 +11,12 @@ use semver::Version;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-pub(crate) const WINDOWS_SETUP: &str = "Kite-Setup.exe";
-const RELEASE_API_URL: &str = "https://api.github.com/repos/Nea541/Kite/releases/latest";
-const LATEST_RELEASE_PAGE_URL: &str = "https://github.com/Nea541/Kite/releases/latest";
-const MAIN_MANIFEST_URL: &str = "https://raw.githubusercontent.com/Nea541/Kite/main/Cargo.toml";
-const RELEASE_DOWNLOAD_PREFIX: &str = "https://github.com/Nea541/Kite/releases/download/";
+pub(crate) const WINDOWS_SETUP: &str = "Foldo-Setup.exe";
+const RELEASE_API_URL: &str = "https://api.github.com/repos/Nea541/Foldo/releases/latest";
+const LATEST_RELEASE_PAGE_URL: &str = "https://github.com/Nea541/Foldo/releases/latest";
+const MAIN_MANIFEST_URL: &str = "https://raw.githubusercontent.com/Nea541/Foldo/main/Cargo.toml";
+const RELEASE_DOWNLOAD_PREFIX: &str = "https://github.com/Nea541/Foldo/releases/download/";
+const PRIOR_RELEASE_DOWNLOAD_PREFIX: &str = "https://github.com/Nea541/Kite/releases/download/";
 const LEGACY_RELEASE_DOWNLOAD_PREFIX: &str = "https://github.com/wyz541/kite/releases/download/";
 const MAX_RELEASE_JSON_BYTES: u64 = 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 128 * 1024;
@@ -31,9 +32,9 @@ const DOWNLOAD_RETRY_DELAYS: [Duration; 4] = [
     Duration::from_millis(3_000),
 ];
 const USER_AGENT: &str = concat!(
-    "Kite/",
+    "Foldo/",
     env!("KITE_BUILD_VERSION"),
-    " (+https://github.com/Nea541/Kite)"
+    " (+https://github.com/Nea541/Foldo)"
 );
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,7 +143,7 @@ pub fn current_version() -> &'static str {
 
 pub fn check_for_update() -> Result<UpdateInfo, String> {
     let current = Version::parse(current_version())
-        .map_err(|error| format!("无法读取当前 Kite 版本：{error}"))?;
+        .map_err(|error| format!("无法读取当前 Foldo 版本：{error}"))?;
     let target = current_target()?;
     check_release_update(
         &current,
@@ -177,7 +178,7 @@ fn check_release_update(
 fn update_check_failure_message(latest: Option<&Version>) -> String {
     match latest {
         Some(latest) => format!(
-            "检测到 Kite {latest}，但 GitHub 暂时无法提供自动更新信息。请稍后重试，或前往 GitHub Releases 手动下载。"
+            "检测到 Foldo {latest}，但 GitHub 暂时无法提供自动更新信息。请稍后重试，或前往 GitHub Releases 手动下载。"
         ),
         None => "GitHub 暂时无法提供更新信息。请检查网络或代理设置后重试，或前往 GitHub Releases 手动下载。"
             .to_string(),
@@ -189,10 +190,10 @@ fn fetch_main_manifest_version() -> Result<Version, String> {
         MAIN_MANIFEST_URL,
         "text/plain",
         MAX_MANIFEST_BYTES,
-        "Kite 主分支版本",
+        "Foldo 主分支版本",
     )?;
     let manifest = std::str::from_utf8(&bytes)
-        .map_err(|error| format!("Kite 主分支 Cargo.toml 不是 UTF-8：{error}"))?;
+        .map_err(|error| format!("Foldo 主分支 Cargo.toml 不是 UTF-8：{error}"))?;
     parse_package_version(manifest)
 }
 
@@ -221,9 +222,9 @@ fn parse_package_version(manifest: &str) -> Result<Version, String> {
         }
         let value = value.trim().trim_matches('"');
         return Version::parse(value)
-            .map_err(|error| format!("Kite 主分支 Cargo.toml 版本无效：{error}"));
+            .map_err(|error| format!("Foldo 主分支 Cargo.toml 版本无效：{error}"));
     }
-    Err("Kite 主分支 Cargo.toml 缺少 package.version".to_string())
+    Err("Foldo 主分支 Cargo.toml 缺少 package.version".to_string())
 }
 
 #[cfg(test)]
@@ -278,8 +279,8 @@ fn fetch_redirected_release() -> Result<GithubRelease, String> {
     }
     Ok(GithubRelease {
         tag_name: tag.to_string(),
-        name: Some(format!("Kite {tag}")),
-        html_url: format!("https://github.com/Nea541/Kite/releases/tag/{tag}"),
+        name: Some(format!("Foldo {tag}")),
+        html_url: format!("https://github.com/Nea541/Foldo/releases/tag/{tag}"),
         body: Some("GitHub Release 未提供可读取的更新说明。".to_string()),
         published_at: None,
         draft: false,
@@ -292,6 +293,8 @@ fn redirected_release_assets(tag: &str, checksums: &str) -> Vec<GithubAsset> {
     let mut assets = Vec::new();
     for name in [
         WINDOWS_SETUP.to_string(),
+        format!("Foldo-{tag}-windows-x64.zip"),
+        format!("Foldo-{tag}-macOS-arm64.zip"),
         "Kite.exe".to_string(),
         format!("Kite-{tag}-windows-x64.zip"),
         format!("Kite-{tag}-macOS-arm64.zip"),
@@ -384,7 +387,12 @@ fn resolve_release(
         .assets
         .iter()
         .filter(|asset| asset_matches_target(&asset.name, target))
-        .min_by_key(|asset| !asset.name.eq_ignore_ascii_case(WINDOWS_SETUP))
+        .min_by_key(|asset| {
+            (
+                !asset.name.eq_ignore_ascii_case(WINDOWS_SETUP),
+                !asset.name.to_ascii_lowercase().starts_with("foldo-"),
+            )
+        })
         .ok_or_else(|| format!("Release {} 不包含当前平台的更新包", latest))?;
     validate_asset_name(&asset.name)?;
     validate_asset_url(&asset.browser_download_url)?;
@@ -423,7 +431,7 @@ fn current_target() -> Result<UpdateTarget, String> {
         return Ok(UpdateTarget::MacOSArm64);
     }
     #[allow(unreachable_code)]
-    Err("Kite 更新暂不支持当前平台".to_string())
+    Err("Foldo 更新暂不支持当前平台".to_string())
 }
 
 fn asset_matches_target(name: &str, target: UpdateTarget) -> bool {
@@ -431,11 +439,13 @@ fn asset_matches_target(name: &str, target: UpdateTarget) -> bool {
         UpdateTarget::WindowsX64 => {
             let lower = name.to_ascii_lowercase();
             name.eq_ignore_ascii_case(WINDOWS_SETUP)
-                || (lower.starts_with("kite-v") && lower.ends_with("windows-x64.zip"))
+                || ((lower.starts_with("kite-v") || lower.starts_with("foldo-v"))
+                    && lower.ends_with("windows-x64.zip"))
         }
         UpdateTarget::MacOSArm64 => {
             let lower = name.to_ascii_lowercase();
-            lower.starts_with("kite-v") && lower.ends_with("macos-arm64.zip")
+            (lower.starts_with("kite-v") || lower.starts_with("foldo-v"))
+                && lower.ends_with("macos-arm64.zip")
         }
     }
 }
@@ -452,14 +462,18 @@ pub(crate) fn validate_asset_name(name: &str) -> Result<(), String> {
 }
 
 fn validate_asset_url(url: &str) -> Result<(), String> {
-    let prefix_ok = [RELEASE_DOWNLOAD_PREFIX, LEGACY_RELEASE_DOWNLOAD_PREFIX]
-        .iter()
-        .any(|prefix| {
-            url.get(..prefix.len())
-                .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
-        });
+    let prefix_ok = [
+        RELEASE_DOWNLOAD_PREFIX,
+        PRIOR_RELEASE_DOWNLOAD_PREFIX,
+        LEGACY_RELEASE_DOWNLOAD_PREFIX,
+    ]
+    .iter()
+    .any(|prefix| {
+        url.get(..prefix.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+    });
     if !prefix_ok || url.contains(char::is_whitespace) {
-        return Err("更新包地址不在 Kite Release 中".to_string());
+        return Err("更新包地址不在 Foldo Release 中".to_string());
     }
     Ok(())
 }
@@ -794,12 +808,12 @@ fn content_range_start(value: Option<&str>) -> Option<u64> {
 
 fn download_failure_message(version: &str) -> String {
     format!(
-        "无法下载 Kite {version} 更新。请检查网络或系统代理设置后重试，或前往 GitHub Releases 手动下载。"
+        "无法下载 Foldo {version} 更新。请检查网络或系统代理设置后重试，或前往 GitHub Releases 手动下载。"
     )
 }
 
 fn integrity_failure_message(version: &str) -> String {
-    format!("下载的 Kite {version} 更新包校验失败。请稍后重试，或前往 GitHub Releases 手动下载。")
+    format!("下载的 Foldo {version} 更新包校验失败。请稍后重试，或前往 GitHub Releases 手动下载。")
 }
 
 fn append_update_diagnostic(directory: &Path, message: &str) {
@@ -1371,7 +1385,7 @@ function Show-UpdateError([string]$Message) {
         Add-Type -AssemblyName PresentationFramework
         [System.Windows.MessageBox]::Show(
             "$Message`n`n更新日志：$LogPath",
-            "Kite 更新失败",
+            "Foldo 更新失败",
             [System.Windows.MessageBoxButton]::OK,
             [System.Windows.MessageBoxImage]::Error
         ) | Out-Null
@@ -1396,7 +1410,7 @@ function Stop-KiteProcesses {
     }
     $remaining = @(Get-Process -Name $processName -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID })
     if ($remaining.Count -gt 0) {
-        throw "无法结束现有 Kite 进程。请关闭所有 Kite 窗口后重试。"
+        throw "无法结束现有 Foldo 进程。请关闭所有 Foldo 窗口后重试。"
     }
 }
 function Stop-KensakuProcesses {
@@ -1425,7 +1439,7 @@ function Stop-KensakuProcesses {
         }
         Start-Sleep -Milliseconds 250
     }
-    throw "无法结束现有 Kensaku 进程。请关闭 Kite 后重试。"
+    throw "无法结束现有 Kensaku 进程。请关闭 Foldo 后重试。"
 }
 __MOVE_UPDATE_TARGET_TO_BACKUP__
 function Restore-ManagedFiles {
@@ -1462,7 +1476,7 @@ function Start-UpdatedKite {
         Write-UpdateLog "Updated Kite launch attempt $attempt failed; retrying: $lastError"
         Start-Sleep -Milliseconds 500
     }
-    throw "无法启动更新后的 Kite：$lastError"
+    throw "无法启动更新后的 Foldo：$lastError"
 }
 $kiteStopped = $false
 $backupReady = $false
@@ -1475,7 +1489,7 @@ try {
     if ($Setup) {
         $parent = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
         if ($parent -and -not $parent.WaitForExit(30000)) {
-            throw "请退出 Kite 后再运行安装程序。"
+            throw "请退出 Foldo 后再运行安装程序。"
         }
         Stop-KensakuProcesses
         # Keep the verified installer read-only until Windows has launched it.
@@ -1484,17 +1498,17 @@ try {
             if ((Get-Sha256Hex $Source) -ne $ExpectedHash) {
                 throw "安装包 SHA-256 不匹配"
             }
-            Write-UpdateLog "Launching Kite Setup: $Source"
+            Write-UpdateLog "Launching Foldo Setup: $Source"
             $installer = Start-Process -FilePath $Source -WorkingDirectory (Split-Path -Parent $Source) -PassThru
         } finally {
             $guard.Dispose()
         }
         $installer.WaitForExit()
-        Write-UpdateLog "Kite Setup exited with code $($installer.ExitCode)"
+        Write-UpdateLog "Foldo Setup exited with code $($installer.ExitCode)"
         if ($installer.ExitCode -eq 0) {
             Remove-Item -LiteralPath $Source -Force -ErrorAction SilentlyContinue
         } elseif ($installer.ExitCode -ne 1) {
-            throw "安装程序未完成更新，请关闭其他 Kite 窗口后重试。"
+            throw "安装程序未完成更新，请关闭其他 Foldo 窗口后重试。"
         }
         return
     }
@@ -1503,7 +1517,8 @@ try {
     # installations. Use the stable two-argument ZipFile API instead.
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($Source, $stagingDirectory)
-    foreach ($name in @('Kite.exe', 'kensaku-cli.exe', 'kensaku-daemon.exe')) {
+    $payloadName = if ([IO.Path]::GetFileName($Source) -like 'Foldo-v*') { 'Foldo.exe' } else { 'Kite.exe' }
+    foreach ($name in @($payloadName, 'kensaku-cli.exe', 'kensaku-daemon.exe')) {
         $sourcePath = Join-Path $stagingDirectory $name
         if (-not (Test-Path -LiteralPath $sourcePath)) {
             throw "更新包缺少文件：$name"
@@ -1526,9 +1541,9 @@ try {
         }
     }
     $backupReady = $true
-    $expectedKiteHash = Get-Sha256Hex (Join-Path $stagingDirectory 'Kite.exe')
+    $expectedKiteHash = Get-Sha256Hex (Join-Path $stagingDirectory $payloadName)
     Move-UpdateTargetToBackup -TargetPath $Target -BackupPath $oldTarget
-    Copy-Item -LiteralPath (Join-Path $stagingDirectory 'Kite.exe') -Destination $Target -Force
+    Copy-Item -LiteralPath (Join-Path $stagingDirectory $payloadName) -Destination $Target -Force
     foreach ($name in $sidecarNames) {
         $sourcePath = Join-Path $stagingDirectory $name
         if (Test-Path -LiteralPath $sourcePath) {
@@ -1580,8 +1595,8 @@ mod tests {
     fn release_json(version: &str, digest: &str) -> String {
         json!({
             "tag_name": format!("v{version}"),
-            "name": format!("Kite v{version}"),
-            "html_url": format!("https://github.com/Nea541/Kite/releases/tag/v{version}"),
+            "name": format!("Foldo v{version}"),
+            "html_url": format!("https://github.com/Nea541/Foldo/releases/tag/v{version}"),
             "body": "Release notes",
             "published_at": "2026-10-27T10:00:00Z",
             "draft": false,
@@ -1591,19 +1606,19 @@ mod tests {
                     "name": format!("Kite-v{version}-windows-x64.zip"),
                     "size": 2345,
                     "digest": format!("sha256:{digest}"),
-                    "browser_download_url": format!("https://github.com/Nea541/Kite/releases/download/v{version}/Kite-v{version}-windows-x64.zip")
+                    "browser_download_url": format!("https://github.com/Nea541/Foldo/releases/download/v{version}/Kite-v{version}-windows-x64.zip")
                 },
                 {
                     "name": "Kite.exe",
                     "size": 1234,
                     "digest": format!("sha256:{digest}"),
-                    "browser_download_url": format!("https://github.com/Nea541/Kite/releases/download/v{version}/Kite.exe")
+                    "browser_download_url": format!("https://github.com/Nea541/Foldo/releases/download/v{version}/Kite.exe")
                 },
                 {
                     "name": format!("Kite-v{version}-macOS-arm64.zip"),
                     "size": 5678,
                     "digest": format!("sha256:{digest}"),
-                    "browser_download_url": format!("https://github.com/Nea541/Kite/releases/download/v{version}/Kite-v{version}-macOS-arm64.zip")
+                    "browser_download_url": format!("https://github.com/Nea541/Foldo/releases/download/v{version}/Kite-v{version}-macOS-arm64.zip")
                 }
             ]
         })
@@ -1703,7 +1718,7 @@ mod tests {
         assert!(helper.contains("Updated Kite launch attempt"));
         assert!(helper.contains("Installed Kite.exe SHA-256 mismatch"));
         assert!(helper.contains("Start-Sleep -Milliseconds 1000"));
-        assert!(helper.contains("Join-Path $stagingDirectory 'Kite.exe'"));
+        assert!(helper.contains("Join-Path $stagingDirectory $payloadName"));
         assert!(helper.contains("kensaku-cli.exe"));
         assert!(!helper.contains("Copy-Item -LiteralPath $Source -Destination $Target -Force"));
     }
@@ -1997,7 +2012,7 @@ semver = { version = "1" }
     fn update_failure_uses_actionable_message_without_network_details() {
         let latest = Version::new(0, 6, 74);
         let message = update_check_failure_message(Some(&latest));
-        assert!(message.contains("Kite 0.6.74"));
+        assert!(message.contains("Foldo 0.6.74"));
         assert!(message.contains("GitHub Releases"));
         assert!(!message.contains("status code"));
         assert!(!message.contains("docs.rs"));
@@ -2092,7 +2107,7 @@ semver = { version = "1" }
     #[test]
     fn download_failure_message_omits_transport_details() {
         let message = download_failure_message("0.6.77");
-        assert!(message.contains("Kite 0.6.77"));
+        assert!(message.contains("Foldo 0.6.77"));
         assert!(message.contains("系统代理"));
         assert!(message.contains("GitHub Releases"));
         assert!(!message.contains("Connection"));
@@ -2263,8 +2278,10 @@ semver = { version = "1" }
     #[test]
     fn update_url_must_stay_in_kite_release() {
         assert!(
-            validate_asset_url("https://github.com/Nea541/Kite/releases/download/v0.6.13/Kite.exe")
-                .is_ok()
+            validate_asset_url(
+                "https://github.com/Nea541/Foldo/releases/download/v0.6.13/Kite.exe"
+            )
+            .is_ok()
         );
         assert!(
             validate_asset_url("https://github.com/wyz541/kite/releases/download/v0.6.13/Kite.exe")

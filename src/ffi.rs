@@ -1919,7 +1919,7 @@ impl KiteCore {
             CaptureSource {
                 kind: CaptureSourceKind::Derived,
                 id: None,
-                display_name: Some("Kite capture".to_string()),
+                display_name: Some("Foldo capture".to_string()),
             },
             scale_factor,
         )

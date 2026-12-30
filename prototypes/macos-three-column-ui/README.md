@@ -1,6 +1,6 @@
-# Kite Interaction V2 · macOS UI 重构 Demo · Review Build 44
+# Foldo Interaction V2 · macOS UI 重构 Demo · Review Build 44
 
-这是 `docs/design/macos-ui-refactor-rfc.md` 的当前交互 V2 原型，关联讨论：<https://github.com/wyz541/Kite/discussions/354>。
+这是 `docs/design/macos-ui-refactor-rfc.md` 的当前交互 V2 原型，关联讨论：<https://github.com/Nea541/Foldo/discussions/354>。
 
 ## 版本
 
@@ -27,8 +27,8 @@ V1/V2 均为单文件、无外部运行依赖。
 
 ## 在线 Demo
 
-- Interaction V2：<https://nea541.github.io/Kite/>
-- Document Layout Lab：<https://nea541.github.io/Kite/document-layout-lab/>
+- Interaction V2：<https://nea541.github.io/Foldo/>
+- Document Layout Lab：<https://nea541.github.io/Foldo/document-layout-lab/>
 
 GitHub Pages 由 `.github/workflows/pages.yml` 在 `main` 分支更新后自动发布。
 

@@ -46,7 +46,7 @@ final class KiteGitToolsWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Kite Git"
+        window.title = "Foldo Git"
         window.minSize = NSSize(width: 780, height: 560)
         window.center()
         window.isReleasedWhenClosed = false

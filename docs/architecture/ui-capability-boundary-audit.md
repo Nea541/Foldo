@@ -1,8 +1,8 @@
 # UI 能力边界审计（P4，Windows/macOS 内容域已迁移）
 
 - 状态：Windows 的搜索、设置/会话/navigation/window-state、普通文件操作、归档、Git/SVN 执行与高级远程适配、Capture/Preview/Document、Agent profile/conversation/settings/review parse、tool catalog/invoke 已迁移到 capability 或 `windows_capability_ui` adapter，Windows business-debt 已清零；macOS 的 Agent、高级 Git、内容域和平台集成仍有 release-blocking business debt
-- 父 Issue：[#277](https://github.com/wyz541/Kite/issues/277)
-- 迁移目标：[#275](https://github.com/wyz541/Kite/issues/275)、[#276](https://github.com/wyz541/Kite/issues/276)
+- 父 Issue：[#277](https://github.com/Nea541/Foldo/issues/277)
+- 迁移目标：[#275](https://github.com/Nea541/Foldo/issues/275)、[#276](https://github.com/Nea541/Foldo/issues/276)
 - 基线来源：`079d472774349c7bbbad29210d2953404000fa5f`（P4 首片）
 - 最近收缩：#340 Windows 高级 Git（540 → 424）；P4.8 Windows Agent/设置/文件 Shell/工具（424 → 300）；#251 macOS Mindmap（300 → 279）；#344 Windows app/context-menu/main 最终集成（含 capture main 基线 321 → 259）；#352 Windows 最后四条 business-debt 与 Agent review 审核 adapter 收口（218 → 160）
 - 能力规范：[能力契约与 CLI 验收](capability-contract.md)

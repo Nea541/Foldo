@@ -1161,7 +1161,7 @@ impl CaptureOverlayWindow {
             .collect();
         let focus_handle = cx.focus_handle();
         window.focus(&focus_handle, cx);
-        window.set_window_title("Kite 截图");
+        window.set_window_title("Foldo 截图");
         let _ = exclude_window_from_capture(window);
         Self {
             core: CoreClient::new(),
@@ -2416,7 +2416,7 @@ fn open_capture_editor(
 ) -> Result<(), String> {
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("Kite 截图编辑器".into()),
+            title: Some("Foldo 截图编辑器".into()),
             ..Default::default()
         }),
         window_bounds: Some(WindowBounds::centered(size(px(1080.), px(780.)), cx)),
@@ -2778,7 +2778,7 @@ impl CaptureEditorWindow {
         let label = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Kite capture".to_string());
+            .unwrap_or_else(|| "Foldo capture".to_string());
         CaptureFileDrag {
             path,
             label: label.into(),
@@ -3206,11 +3206,12 @@ impl CaptureEditorWindow {
                 match result {
                     Ok((text, path)) => {
                         this.ocr_text = Some(text);
-                        this.message =
-                            Some(match open_capture_file_preview(path, "Kite OCR 文本", cx) {
+                        this.message = Some(
+                            match open_capture_file_preview(path, "Foldo OCR 文本", cx) {
                                 Ok(()) => "已打开 OCR 文本".into(),
                                 Err(error) => format!("OCR 文本已保存，但无法打开：{error}").into(),
-                            });
+                            },
+                        );
                     }
                     Err(error) => this.message = Some(error.into()),
                 }
@@ -3879,7 +3880,7 @@ impl PinnedImageWindow {
         cx: &mut Context<Self>,
     ) -> Self {
         exclude_window_from_capture(window);
-        window.set_window_title("Kite 贴图");
+        window.set_window_title("Foldo 贴图");
         let bounds_subscription = cx.observe_window_bounds(window, |this, window, cx| {
             this.persist_bounds(window.bounds(), cx);
         });
@@ -4129,7 +4130,7 @@ pub(crate) fn restore_pinned_windows(cx: &mut App) {
 fn open_long_capture_window(target: CaptureOperationTarget, cx: &mut App) -> Result<(), String> {
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("Kite 长截图".into()),
+            title: Some("Foldo 长截图".into()),
             ..Default::default()
         }),
         window_bounds: Some(WindowBounds::centered(size(px(720.), px(680.)), cx)),
@@ -4147,7 +4148,7 @@ fn open_long_capture_window(target: CaptureOperationTarget, cx: &mut App) -> Res
 fn open_gif_capture_window(target: CaptureOperationTarget, cx: &mut App) -> Result<(), String> {
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("Kite GIF 录制".into()),
+            title: Some("Foldo GIF 录制".into()),
             ..Default::default()
         }),
         window_bounds: Some(WindowBounds::centered(size(px(760.), px(860.)), cx)),
@@ -4289,7 +4290,7 @@ struct LongCaptureWindow {
 impl LongCaptureWindow {
     fn new(target: CaptureOperationTarget, window: &mut Window, cx: &mut Context<Self>) -> Self {
         exclude_window_from_capture(window);
-        window.set_window_title("Kite 长截图");
+        window.set_window_title("Foldo 长截图");
         let weak_entity = cx.weak_entity();
         window.on_window_should_close(cx, move |window, cx| {
             let Some(entity) = weak_entity.upgrade() else {
@@ -5010,7 +5011,7 @@ struct GifCaptureWindow {
 impl GifCaptureWindow {
     fn new(target: CaptureOperationTarget, window: &mut Window, cx: &mut Context<Self>) -> Self {
         exclude_window_from_capture(window);
-        window.set_window_title("Kite GIF 录制");
+        window.set_window_title("Foldo GIF 录制");
         let fps_input = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("15")
@@ -5415,7 +5416,7 @@ impl GifCaptureWindow {
                 .timer(Duration::from_millis(1))
                 .await;
             cx.update(|cx| {
-                if let Err(error) = open_capture_file_preview(path, "Kite GIF 预览", cx) {
+                if let Err(error) = open_capture_file_preview(path, "Foldo GIF 预览", cx) {
                     show_capture_error(cx, error);
                 }
             });

@@ -704,8 +704,8 @@ pub fn builtin_tool_definitions(platform: ToolPlatform) -> Vec<ToolDefinition> {
         definition(
             "kite.text-editor",
             ToolCategory::KiteInternal,
-            "Kite 编辑器",
-            "在 Kite 的编辑器中打开文本文件。",
+            "Foldo 编辑器",
+            "在 Foldo 的编辑器中打开文本文件。",
             any,
             ToolLaunchKind::KiteInternal,
             Some("kite-internal:text-editor"),
@@ -716,8 +716,8 @@ pub fn builtin_tool_definitions(platform: ToolPlatform) -> Vec<ToolDefinition> {
         definition(
             "kite.git-client",
             ToolCategory::KiteInternal,
-            "Kite Git 客户端",
-            "在 Kite Git 客户端中打开仓库。",
+            "Foldo Git 客户端",
+            "在 Foldo Git 客户端中打开仓库。",
             any,
             ToolLaunchKind::KiteInternal,
             Some("kite-internal:git-client"),
@@ -986,8 +986,8 @@ pub fn builtin_tool_definitions(platform: ToolPlatform) -> Vec<ToolDefinition> {
         tools.push(definition(
             "kite.mindmap",
             ToolCategory::KiteInternal,
-            "Kite Mindmap",
-            "使用 Kite Mindmap 打开思维导图文件。",
+            "Foldo Mindmap",
+            "使用 Foldo Mindmap 打开思维导图文件。",
             macos,
             ToolLaunchKind::KiteInternal,
             Some("kite-internal:mindmap"),

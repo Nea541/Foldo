@@ -1,8 +1,8 @@
 # Kite 能力契约与 CLI 验收
 
 - 状态：已采纳
-- 决策：[Issue #259](https://github.com/wyz541/Kite/issues/259)
-- 来源：[Discussion #258](https://github.com/wyz541/Kite/discussions/258)
+- 决策：[Issue #259](https://github.com/Nea541/Foldo/issues/259)
+- 来源：[Discussion #258](https://github.com/Nea541/Foldo/discussions/258)
 - 上位原则：[Kite 项目宪法](../design/manifesto.md)
 - 相关文档：[Core API](core-api.md)、[跨平台架构](platforms.md)、[UI 能力边界审计](ui-capability-boundary-audit.md)
 

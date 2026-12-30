@@ -301,7 +301,7 @@ struct KiteCaptureEditorView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer()
-            Text("所有标注与输出由 Kite Core 处理")
+            Text("所有标注与输出由 Foldo Core 处理")
                 .foregroundStyle(.secondary)
         }
         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
@@ -604,7 +604,7 @@ private struct KiteLongCapturePanel: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("长截图")
                         .font(.system(size: 18, weight: .semibold))
-                    Text("纵向或横向拼接滚动页面；拼接、重叠检测与取消恢复全部由 Kite Core 执行。")
+                    Text("纵向或横向拼接滚动页面；拼接、重叠检测与取消恢复全部由 Foldo Core 执行。")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -788,7 +788,7 @@ private struct KiteGifRecordingPanel: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("GIF 录制")
                         .font(.system(size: 18, weight: .semibold))
-                    Text("选区录制、暂停/继续、停止、取消和 GIF 编码全部由 Kite Core 驱动。")
+                    Text("选区录制、暂停/继续、停止、取消和 GIF 编码全部由 Foldo Core 驱动。")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -984,7 +984,7 @@ final class KiteCaptureEditorWindowController: NSWindowController, NSWindowDeleg
             backing: .buffered,
             defer: false
         )
-        window.title = "Kite 截图"
+        window.title = "Foldo 截图"
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
         window.minSize = NSSize(width: 780, height: 560)

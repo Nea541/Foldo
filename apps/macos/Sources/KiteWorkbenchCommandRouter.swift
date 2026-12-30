@@ -109,7 +109,7 @@ enum KiteWorkbenchPathPolicy {
 enum KiteWorkbenchContextPolicy {
     static func projectName(rootPath: String) -> String {
         let canonical = KiteWorkbenchPathPolicy.canonicalPath(rootPath)
-        guard !canonical.isEmpty else { return "Kite" }
+        guard !canonical.isEmpty else { return "Foldo" }
         if canonical == "/" { return "/" }
         let name = URL(fileURLWithPath: canonical).lastPathComponent
         return name.isEmpty ? canonical : name
@@ -128,7 +128,7 @@ enum KiteWorkbenchContextPolicy {
 
     static func repositoryName(rootPath: String) -> String? {
         let name = projectName(rootPath: rootPath)
-        return name == "Kite" ? nil : name
+        return name == "Foldo" ? nil : name
     }
 
     static func branchLabel(
@@ -179,27 +179,27 @@ enum KiteWorkbenchContextPolicy {
         documentTitle: String?,
         isDirty: Bool
     ) -> String {
-        let project = projectName.isEmpty ? "Kite" : projectName
+        let project = projectName.isEmpty ? "Foldo" : projectName
         switch mode {
         case "files":
             if location.isEmpty || location == "." {
-                return "Kite — \(project)"
+                return "Foldo — \(project)"
             }
-            return "Kite — \(project) — \(location)"
+            return "Foldo — \(project) — \(location)"
         case "git":
             let repository = repositoryName.flatMap { $0.isEmpty ? nil : $0 } ?? "Repository"
             let branchName = branch.flatMap { $0.isEmpty ? nil : $0 }
             if let branchName {
-                return "Kite — \(project) — Git — \(repository)/\(branchName)"
+                return "Foldo — \(project) — Git — \(repository)/\(branchName)"
             }
-            return "Kite — \(project) — Git — \(repository)"
+            return "Foldo — \(project) — Git — \(repository)"
         case "documents":
             if let documentTitle, !documentTitle.isEmpty {
-                return "Kite — \(project) — \(documentTitle)\(isDirty ? "●" : "")"
+                return "Foldo — \(project) — \(documentTitle)\(isDirty ? "●" : "")"
             }
-            return "Kite — \(project) — Documents"
+            return "Foldo — \(project) — Documents"
         default:
-            return "Kite — \(project)"
+            return "Foldo — \(project)"
         }
     }
 }
@@ -265,7 +265,7 @@ final class KiteWorkbenchHostContext: ObservableObject {
     @Published var documentContextTitle: String?
     @Published var documentContextIsDirty = false
     @Published var documentContextIsReadOnly = false
-    @Published var windowTitle = "Kite"
+    @Published var windowTitle = "Foldo"
 
     var allowNextWindowClose = false
 }

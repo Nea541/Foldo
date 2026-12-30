@@ -20,7 +20,7 @@ use crate::windows_capability_ui as capability;
 
 pub(crate) fn open_mindmap_import_window(path: PathBuf, cx: &mut App) -> Result<(), String> {
     let source = capability::mindmap_import_source(&path).map_err(|error| error.to_string())?;
-    let title = format!("Kite Mindmap 转换 · {}", source.file_name);
+    let title = format!("Foldo Mindmap 转换 · {}", source.file_name);
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(title.into()),

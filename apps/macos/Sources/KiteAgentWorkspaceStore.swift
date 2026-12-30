@@ -106,7 +106,7 @@ enum KiteAgentHarnessKind: String, CaseIterable, Hashable, Identifiable, Sendabl
                     policy: .readOnly,
                     title: "只读",
                     compactTitle: "只读",
-                    summary: "仅读取文件；修改、命令与联网由 Kite 拦截",
+                    summary: "仅读取文件；修改、命令与联网由 Foldo 拦截",
                     systemImage: "lock.shield"
                 ),
                 KiteAgentAccessOption(
@@ -120,7 +120,7 @@ enum KiteAgentHarnessKind: String, CaseIterable, Hashable, Identifiable, Sendabl
                     policy: .agentManaged,
                     title: "完全访问",
                     compactTitle: "完全",
-                    summary: "由 Codex 管理权限边界，Kite 不额外拦截",
+                    summary: "由 Codex 管理权限边界，Foldo 不额外拦截",
                     systemImage: "shield.slash",
                     isDangerous: true
                 ),
@@ -145,7 +145,7 @@ enum KiteAgentHarnessKind: String, CaseIterable, Hashable, Identifiable, Sendabl
                     policy: .agentManaged,
                     title: "完全访问",
                     compactTitle: "完全",
-                    summary: "由 Claude Code 管理权限边界，Kite 不额外拦截",
+                    summary: "由 Claude Code 管理权限边界，Foldo 不额外拦截",
                     systemImage: "shield.slash",
                     isDangerous: true
                 ),

@@ -756,7 +756,7 @@ fn finalize_operation(
                 CaptureSource {
                     kind: CaptureSourceKind::Derived,
                     id: Some(operation.config.fps.to_string()),
-                    display_name: Some("Kite GIF recording".to_string()),
+                    display_name: Some("Foldo GIF recording".to_string()),
                 },
                 1.0,
                 None,
@@ -768,7 +768,7 @@ fn finalize_operation(
             CaptureSource {
                 kind: CaptureSourceKind::Derived,
                 id: None,
-                display_name: Some("Kite GIF recording".to_string()),
+                display_name: Some("Foldo GIF recording".to_string()),
             },
             1.0,
         )?,

@@ -39,16 +39,16 @@ const DOWNLOAD_RETRY_DELAYS: [Duration; 4] = [
     Duration::from_millis(500),
     Duration::from_millis(750),
 ];
-const FIXED_RELEASE_API_URL: &str = "https://api.github.com/repos/Nea541/Kite/releases/latest";
+const FIXED_RELEASE_API_URL: &str = "https://api.github.com/repos/Nea541/Foldo/releases/latest";
 const FIXED_RELEASES_API_URL: &str =
-    "https://api.github.com/repos/Nea541/Kite/releases?per_page=30";
-const FIXED_RELEASE_FEED_URL: &str = "https://github.com/Nea541/Kite/releases.atom";
-const FIXED_RELEASE_PAGE_URL: &str = "https://github.com/Nea541/Kite/releases/latest";
-const FIXED_DOWNLOAD_PREFIX: &str = "https://github.com/Nea541/Kite/releases/download/";
+    "https://api.github.com/repos/Nea541/Foldo/releases?per_page=30";
+const FIXED_RELEASE_FEED_URL: &str = "https://github.com/Nea541/Foldo/releases.atom";
+const FIXED_RELEASE_PAGE_URL: &str = "https://github.com/Nea541/Foldo/releases/latest";
+const FIXED_DOWNLOAD_PREFIX: &str = "https://github.com/Nea541/Foldo/releases/download/";
 const USER_AGENT: &str = concat!(
-    "Kite/",
+    "Foldo/",
     env!("KITE_BUILD_VERSION"),
-    " (+https://github.com/Nea541/Kite)"
+    " (+https://github.com/Nea541/Foldo)"
 );
 
 static NEXT_OPERATION_ID: AtomicU64 = AtomicU64::new(1);
@@ -105,7 +105,7 @@ impl UpdaterTarget {
                     "updater_platform_unsupported",
                     CoreErrorKind::InvalidInput,
                     false,
-                    "Kite updater v1 supports Windows x86_64 and macOS arm64 only",
+                    "Foldo updater v1 supports Windows x86_64 and macOS arm64 only",
                 )
             }),
             _ => Err(CoreError::invalid_args(
@@ -114,17 +114,33 @@ impl UpdaterTarget {
         }
     }
 
-    fn preferred_asset(self, version: &Version, release: &GithubRelease) -> String {
-        if self == Self::WindowsX64
-            && release
-                .assets
-                .iter()
-                .any(|asset| asset.name.eq_ignore_ascii_case(WINDOWS_SETUP))
-        {
-            WINDOWS_SETUP.to_string()
-        } else {
-            self.archive_name(version)
+    // Keep the historical ZIP names available to clients that predate the rename.
+    fn asset_names(self, version: &Version) -> Vec<String> {
+        match self {
+            Self::WindowsX64 => vec![
+                WINDOWS_SETUP.to_owned(),
+                format!("Foldo-v{version}-windows-x64.zip"),
+                format!("Kite-v{version}-windows-x64.zip"),
+            ],
+            Self::MacOSArm64 => vec![
+                format!("Foldo-v{version}-macOS-arm64.zip"),
+                format!("Kite-v{version}-macOS-arm64.zip"),
+            ],
         }
+    }
+
+    fn preferred_asset(self, version: &Version, release: &GithubRelease) -> String {
+        let names = self.asset_names(version);
+        names
+            .iter()
+            .find(|name| {
+                release
+                    .assets
+                    .iter()
+                    .any(|a| a.name.eq_ignore_ascii_case(name))
+            })
+            .unwrap_or(&names[0])
+            .clone()
     }
 
     fn checksum_asset(
@@ -132,28 +148,19 @@ impl UpdaterTarget {
         version: &Version,
         checksums: &str,
     ) -> Result<(String, String), CoreError> {
-        let archive = self.archive_name(version);
-        let (asset_name, sha256) = if self == Self::WindowsX64 {
-            match checksum_for_asset(checksums, WINDOWS_SETUP) {
-                Ok(hash) => (WINDOWS_SETUP.to_string(), hash),
-                Err(error) if error.code == "updater_checksum_missing" => {
-                    let hash = checksum_for_asset(checksums, &archive)?;
-                    (archive, hash)
-                }
+        for name in self.asset_names(version) {
+            match checksum_for_asset(checksums, &name) {
+                Ok(hash) => return Ok((name, hash)),
+                Err(error) if error.code == "updater_checksum_missing" => continue,
                 Err(error) => return Err(error),
             }
-        } else {
-            let hash = checksum_for_asset(checksums, &archive)?;
-            (archive, hash)
-        };
-        Ok((asset_name, sha256))
-    }
-
-    fn archive_name(self, version: &Version) -> String {
-        match self {
-            Self::WindowsX64 => format!("Kite-v{version}-windows-x64.zip"),
-            Self::MacOSArm64 => format!("Kite-v{version}-macOS-arm64.zip"),
         }
+        Err(updater_error(
+            "updater_checksum_missing",
+            CoreErrorKind::External,
+            true,
+            "SHA256SUMS.txt has no update for this platform",
+        ))
     }
 }
 
@@ -296,7 +303,7 @@ impl UpdaterConfig {
             let expected = format!("{}{release_tag}/{asset_name}", self.download_prefix);
             return url.as_str() == expected;
         }
-        if url.scheme() != "https" || url.host_str() != Some("github.com") {
+        if url.scheme() != "https" || url.host_str() != Some("github.com") || url.port().is_some() {
             return false;
         }
         let tail = format!("/releases/download/{release_tag}/{asset_name}");
@@ -308,8 +315,9 @@ impl UpdaterConfig {
         else {
             return false;
         };
-        let canonical = owner.eq_ignore_ascii_case("Nea541") && repo.eq_ignore_ascii_case("Kite");
-        let legacy = owner.eq_ignore_ascii_case("wyz541") && repo.eq_ignore_ascii_case("Kite");
+        let canonical = owner.eq_ignore_ascii_case("Nea541") && repo.eq_ignore_ascii_case("Foldo");
+        let legacy = (owner.eq_ignore_ascii_case("wyz541") || owner.eq_ignore_ascii_case("Nea541"))
+            && repo.eq_ignore_ascii_case("Kite");
         canonical || legacy
     }
 }
@@ -1297,7 +1305,7 @@ impl UpdaterCapability {
         };
         let release_tag = normalized_release_tag(&release.tag_name, &latest);
         let release_url = release.html_url.clone().unwrap_or_else(|| {
-            format!("https://github.com/Nea541/Kite/releases/tag/{release_tag}")
+            format!("https://github.com/Nea541/Foldo/releases/tag/{release_tag}")
         });
         let install_support = self.install_support(target, artifact.as_ref());
         let (platform, arch) = self.config.current_platform();
@@ -1436,7 +1444,7 @@ impl UpdaterCapability {
             "updater_asset_missing",
             CoreErrorKind::NotFound,
             false,
-            "no visible Kite Release contains an asset for this platform",
+            "no visible Foldo Release contains an asset for this platform",
         ))
     }
 
@@ -1598,7 +1606,9 @@ impl UpdaterCapability {
         Ok(GithubRelease {
             tag_name: normalized_tag,
             name: None,
-            html_url: Some(format!("https://github.com/Nea541/Kite/releases/tag/{tag}")),
+            html_url: Some(format!(
+                "https://github.com/Nea541/Foldo/releases/tag/{tag}"
+            )),
             body: None,
             published_at: None,
             draft: false,
@@ -1714,7 +1724,7 @@ impl UpdaterCapability {
                 "updater_asset_url_untrusted",
                 CoreErrorKind::Forbidden,
                 false,
-                "artifact.asset_url is outside the fixed Kite Release source",
+                "artifact.asset_url is outside the fixed Foldo Release source",
             )
             .with_details(json!({
                 "release_tag": release_tag,
@@ -1798,7 +1808,7 @@ impl UpdaterCapability {
         }
         if version <= self.config.current_version {
             return Err(CoreError::invalid_args(
-                "artifact.version must be newer than the current Kite version",
+                "artifact.version must be newer than the current Foldo version",
             ));
         }
         let release_tag = object
@@ -1825,9 +1835,11 @@ impl UpdaterCapability {
                 error,
             )
         })?;
-        let setup =
-            target == UpdaterTarget::WindowsX64 && asset_name.eq_ignore_ascii_case(WINDOWS_SETUP);
-        if !setup && !asset_name.eq_ignore_ascii_case(&target.archive_name(&version)) {
+        if !target
+            .asset_names(&version)
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(&asset_name))
+        {
             return Err(updater_error(
                 "updater_asset_missing",
                 CoreErrorKind::NotFound,
@@ -2003,13 +2015,16 @@ impl UpdaterCapability {
                 if current
                     .file_name()
                     .and_then(|name| name.to_str())
-                    .is_none_or(|name| !name.eq_ignore_ascii_case("Kite.exe"))
+                    .is_none_or(|name| {
+                        !(name.eq_ignore_ascii_case("Kite.exe")
+                            || name.eq_ignore_ascii_case("Foldo.exe"))
+                    })
                 {
                     return Err(updater_error(
                         "updater_install_unsupported",
                         CoreErrorKind::InvalidInput,
                         false,
-                        "Core install requires a packaged Kite.exe context",
+                        "Core install requires a packaged Foldo.exe or Kite.exe context",
                     ));
                 }
                 if setup {
@@ -2319,7 +2334,7 @@ impl UpdaterCapability {
                         "updater_artifact_changed",
                         CoreErrorKind::Conflict,
                         true,
-                        "Kite Setup no longer matches the selected release. Check for updates again.",
+                        "Foldo Setup no longer matches the selected release. Check for updates again.",
                     ));
                 }
             }
@@ -3455,7 +3470,7 @@ fn start_platform_helper(
             "updater_install_unsupported",
             CoreErrorKind::InvalidInput,
             false,
-            "macOS updater target is not a Kite.app bundle",
+            "macOS updater target is not a Foldo application bundle",
         ));
     }
     let support = journal_path.parent().ok_or_else(|| {
@@ -3488,7 +3503,7 @@ JOURNAL="$6"
 EXPECTED_SHA256="$7"
 
 exec >>"$LOG" 2>&1
-echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Installing Kite update"
+echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Installing Foldo update"
 
 WORK="${APP}.update-${PID}"
 BACKUP="${APP}.old-${PID}"
@@ -3520,6 +3535,9 @@ if ! /usr/bin/ditto -x -k "$ARCHIVE" "$WORK"; then
     update_journal failed NO
     open "$APP"
     exit 1
+fi
+if [ -d "$WORK/Foldo.app/Contents" ] && [ -f "$WORK/Foldo.app/Contents/Info.plist" ]; then
+    NEW_APP="$WORK/Foldo.app"
 fi
 if [ ! -d "$NEW_APP" ]; then
     echo "Updated Kite.app is missing"
@@ -3653,7 +3671,7 @@ fn validate_update_package(path: &Path, artifact: &ArtifactRef) -> Result<(), Co
                 "updater_install_verification_failed",
                 CoreErrorKind::External,
                 false,
-                "Kite Setup is not a Windows executable",
+                "Foldo Setup is not a Windows executable",
             ));
         }
         return Ok(());
@@ -3714,7 +3732,18 @@ fn validate_update_package(path: &Path, artifact: &ArtifactRef) -> Result<(), Co
                 "artifact ZIP contains a symbolic link",
             ));
         }
-        if entry.name() == "Kite.app/Contents/Info.plist" {
+        if matches!(
+            entry.name(),
+            "Foldo.app/Contents/Info.plist" | "Kite.app/Contents/Info.plist"
+        ) {
+            if macos_info.is_some() {
+                return Err(updater_error(
+                    "updater_target_not_app_bundle",
+                    CoreErrorKind::InvalidInput,
+                    false,
+                    "ambiguous application bundles",
+                ));
+            }
             let mut contents = String::new();
             entry.read_to_string(&mut contents).map_err(|error| {
                 updater_error(
@@ -3729,7 +3758,16 @@ fn validate_update_package(path: &Path, artifact: &ArtifactRef) -> Result<(), Co
     }
     match artifact.target.as_str() {
         "windows-x86_64" => {
-            for required in ["Kite.exe", "kensaku-cli.exe", "kensaku-daemon.exe"] {
+            let exe = if artifact
+                .asset_name
+                .to_ascii_lowercase()
+                .starts_with("foldo-")
+            {
+                "Foldo.exe"
+            } else {
+                "Kite.exe"
+            };
+            for required in [exe, "kensaku-cli.exe", "kensaku-daemon.exe"] {
                 if !names.contains(&required.to_lowercase()) {
                     return Err(updater_error(
                         "updater_install_verification_failed",
@@ -3741,14 +3779,23 @@ fn validate_update_package(path: &Path, artifact: &ArtifactRef) -> Result<(), Co
             }
         }
         "macos-aarch64" => {
-            if !names.contains("kite.app/contents/info.plist")
-                || !names.contains("kite.app/contents/macos/kite")
+            let bundle = if artifact
+                .asset_name
+                .to_ascii_lowercase()
+                .starts_with("foldo-")
+            {
+                "foldo.app"
+            } else {
+                "kite.app"
+            };
+            if !names.contains(&format!("{bundle}/contents/info.plist"))
+                || !names.contains(&format!("{bundle}/contents/macos/kite"))
             {
                 return Err(updater_error(
                     "updater_target_not_app_bundle",
                     CoreErrorKind::InvalidInput,
                     false,
-                    "macOS artifact is missing the expected Kite.app structure",
+                    "macOS artifact is missing the expected application bundle structure",
                 ));
             }
             let info = macos_info.ok_or_else(|| {
@@ -4111,7 +4158,7 @@ fn update_get_response(
                 "updater_network_unavailable",
                 CoreErrorKind::External,
                 true,
-                "cannot reach the fixed Kite Release source",
+                "cannot reach the fixed Foldo Release source",
             ),
         })
 }
@@ -4166,6 +4213,7 @@ mod tests {
         let tag = "v0.6.99";
         let asset = "Kite-v0.6.99-windows-x64.zip";
         for url in [
+            format!("https://github.com/Nea541/Foldo/releases/download/{tag}/{asset}"),
             format!("https://github.com/Nea541/Kite/releases/download/{tag}/{asset}"),
             format!("https://github.com/wyz541/kite/releases/download/{tag}/{asset}"),
         ] {
@@ -4174,8 +4222,8 @@ mod tests {
         }
         for url in [
             format!("https://github.com/other/Kite/releases/download/{tag}/{asset}"),
-            format!("https://github.com/Nea541/Kite/releases/download/{tag}/{asset}?download=1"),
-            format!("http://github.com/Nea541/Kite/releases/download/{tag}/{asset}"),
+            format!("https://github.com/Nea541/Foldo/releases/download/{tag}/{asset}?download=1"),
+            format!("http://github.com/Nea541/Foldo/releases/download/{tag}/{asset}"),
         ] {
             let url = Url::parse(&url).expect("parse rejected asset URL");
             assert!(!config.accepts_url(&url, tag, asset), "{url}");

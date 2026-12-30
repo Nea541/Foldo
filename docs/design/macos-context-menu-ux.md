@@ -1,6 +1,6 @@
 # Kite macOS 右键菜单交互规范（#354 UI Refactor Draft）
 
-- 状态：Draft，供 [#354](https://github.com/wyz541/Kite/discussions/354) Review
+- 状态：Draft，供 [#354](https://github.com/Nea541/Foldo/discussions/354) Review
 - 平台：macOS 优先
 - 关联 RFC：[macOS UI 交互重构](macos-ui-refactor-rfc.md)
 - 语义与安全基线：[Kite 上下文菜单规范 v1](../architecture/context-menu-spec.md)

@@ -1273,9 +1273,9 @@ private extension PermissionPolicy {
 
     var summary: String {
         switch self {
-        case .readOnly: return "Kite 拒绝写入、命令和网络授权请求；不沙箱化外部 Agent。"
+        case .readOnly: return "Foldo 拒绝写入、命令和网络授权请求；不沙箱化外部 Agent。"
         case .confirmWrites: return "仅对 Profile 声明的能力逐次确认；始终允许由 Agent 解释。"
-        case .agentManaged: return "Kite 不强制限制；能力声明仅供展示，实际边界由 Agent 管理。"
+        case .agentManaged: return "Foldo 不强制限制；能力声明仅供展示，实际边界由 Agent 管理。"
         }
     }
 }

@@ -51,7 +51,7 @@
       "mode": "editor",
       "fixture": "tests/fixtures/mindmap/acceptance/kite-mindmap-format-v1.xmind",
       "window_title_terms": [
-        "Kite Mindmap"
+        "Foldo Mindmap"
       ],
       "input_name_in_title": true,
       "expected_titles": [
@@ -73,7 +73,7 @@
       "artifact_role": "kite-capability-output",
       "fixture": "tests/fixtures/mindmap/kite-rust-gpui-capability.xmind",
       "window_title_terms": [
-        "Kite Mindmap"
+        "Foldo Mindmap"
       ],
       "input_name_in_title": true,
       "expected_titles": [
@@ -93,7 +93,7 @@
       "artifact_role": "kite-advanced-objects-output",
       "fixture": "tests/fixtures/mindmap/acceptance/kite-mindmap-advanced-objects.xmind",
       "window_title_terms": [
-        "Kite Mindmap"
+        "Foldo Mindmap"
       ],
       "input_name_in_title": true,
       "expected_titles": [

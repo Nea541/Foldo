@@ -237,7 +237,7 @@ pub(crate) struct GitBranchesWindow {
 pub(crate) fn open_git_branches_window(main_app: Entity<KiteApp>, root: PathBuf, cx: &mut App) {
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("Kite · Git 分支与标签".into()),
+            title: Some("Foldo · Git 分支与标签".into()),
             ..Default::default()
         }),
         window_bounds: Some(WindowBounds::centered(size(px(960.), px(660.)), cx)),
@@ -1674,7 +1674,7 @@ impl GitBranchesWindow {
                 Button::new("git-action-open-worktree")
                     .primary()
                     .small()
-                    .label("在 Kite 中打开")
+                    .label("在 Foldo 中打开")
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         let path = worktree.path.clone();
                         this.main_app

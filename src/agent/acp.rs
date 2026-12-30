@@ -176,7 +176,7 @@ impl AcpStdioTransport {
             },
             "clientInfo": {
                 "name": "Kite",
-                "title": "Kite",
+                "title": "Foldo",
                 "version": env!("CARGO_PKG_VERSION")
             }
         });
@@ -198,7 +198,7 @@ impl AcpStdioTransport {
             return Err(AgentError::new(
                 AgentErrorKind::UnsupportedVersion,
                 format!(
-                    "Agent 使用的 ACP 协议版本为 {protocol_version}，Kite 支持版本 {ACP_PROTOCOL_VERSION}。"
+                    "Agent 使用的 ACP 协议版本为 {protocol_version}，Foldo 支持版本 {ACP_PROTOCOL_VERSION}。"
                 ),
             ));
         }
@@ -423,7 +423,7 @@ impl AcpStdioTransport {
             AgentErrorKind::AuthenticationRequired => "Agent 认证失败或需要重新登录。",
             AgentErrorKind::InvalidConfiguration => "Agent 拒绝了会话配置。",
             AgentErrorKind::Protocol => "Agent 不支持当前 ACP 请求。",
-            AgentErrorKind::UnsupportedVersion => "Agent 与 Kite 的协议版本不兼容。",
+            AgentErrorKind::UnsupportedVersion => "Agent 与 Foldo 的协议版本不兼容。",
             _ => "Agent 返回了错误。",
         };
         AgentError::new(kind, message).with_detail(format!(

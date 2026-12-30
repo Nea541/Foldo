@@ -113,7 +113,7 @@ struct WorkbenchShellSmoke {
             branch: "main",
             documentTitle: nil,
             isDirty: false
-        ) == "Kite — kite — apps/macos")
+        ) == "Foldo — kite — apps/macos")
         precondition(KiteWorkbenchContextPolicy.windowTitle(
             mode: "git",
             projectName: "kite",
@@ -122,7 +122,7 @@ struct WorkbenchShellSmoke {
             branch: "main ↑1",
             documentTitle: nil,
             isDirty: false
-        ) == "Kite — kite — Git — kite/main ↑1")
+        ) == "Foldo — kite — Git — kite/main ↑1")
         precondition(KiteWorkbenchContextPolicy.windowTitle(
             mode: "documents",
             projectName: "kite",
@@ -131,7 +131,7 @@ struct WorkbenchShellSmoke {
             branch: "main",
             documentTitle: "notes.md",
             isDirty: true
-        ) == "Kite — kite — notes.md●")
+        ) == "Foldo — kite — notes.md●")
     }
 
     private static func testDirtyClosePlan() {

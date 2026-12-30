@@ -1,8 +1,8 @@
 # 搜索能力契约
 
 - 状态：契约已定义；Core API、CLI 与 MCP 已形成垂直切片，双平台 UI 迁移待实现
-- Issue：[#280](https://github.com/wyz541/Kite/issues/280)
-- 父 Issue：[#275](https://github.com/wyz541/Kite/issues/275)
+- Issue：[#280](https://github.com/Nea541/Foldo/issues/280)
+- 父 Issue：[#275](https://github.com/Nea541/Foldo/issues/275)
 - 上位约束：[能力契约与 CLI 验收](capability-contract.md)
 - Core API：[Kite Core API 与多端外壳](core-api.md)
 - 现有实现背景：[全局名称与内容搜索](content-search.md)

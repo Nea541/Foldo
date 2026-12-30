@@ -149,7 +149,7 @@ impl ExplorerRegistry for WindowsExplorerRegistry {
         let key = match hkcu.open_subkey(BACKUP_KEY) {
             Ok(key) => key,
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
-            Err(error) => return Err(format!("无法读取 Kite 文件管理器设置：{error}")),
+            Err(error) => return Err(format!("无法读取 Foldo 文件管理器设置：{error}")),
         };
         let version = key.get_value::<u32, _>(VALUE_VERSION).unwrap_or(0);
         match version {
@@ -163,11 +163,11 @@ impl ExplorerRegistry for WindowsExplorerRegistry {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let (key, _) = hkcu
             .create_subkey(BACKUP_KEY)
-            .map_err(|error| format!("无法保存 Kite 文件管理器设置：{error}"))?;
+            .map_err(|error| format!("无法保存 Foldo 文件管理器设置：{error}"))?;
         let explore = backup
             .explore
             .as_ref()
-            .ok_or_else(|| "Kite 文件管理器备份缺少文件夹浏览设置".to_string())?;
+            .ok_or_else(|| "Foldo 文件管理器备份缺少文件夹浏览设置".to_string())?;
 
         key.set_value(VALUE_KITE_COMMAND, &backup.kite_command)
             .and_then(|_| save_backup_verb(&key, "PreviousOpen", &backup.open))
@@ -182,12 +182,12 @@ impl ExplorerRegistry for WindowsExplorerRegistry {
         {
             Ok(key) => key,
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-            Err(error) => return Err(format!("无法打开 Kite 设置：{error}")),
+            Err(error) => return Err(format!("无法打开 Foldo 设置：{error}")),
         };
         match kite_key.delete_subkey_all("ExplorerIntegration") {
             Ok(()) => Ok(()),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(format!("无法清除 Kite 文件管理器设置：{error}")),
+            Err(error) => Err(format!("无法清除 Foldo 文件管理器设置：{error}")),
         }
     }
 }
@@ -259,7 +259,7 @@ fn backup_flag(key: &RegKey, name: &str) -> bool {
 fn required_backup_flag(key: &RegKey, name: String) -> Result<bool, String> {
     key.get_value::<u32, _>(&name)
         .map(|value| value != 0)
-        .map_err(|error| format!("Kite 文件管理器备份缺少 {name}：{error}"))
+        .map_err(|error| format!("Foldo 文件管理器备份缺少 {name}：{error}"))
 }
 
 fn read_backup_value(key: &RegKey, prefix: &str) -> Result<Option<ShellStringValue>, String> {
@@ -270,7 +270,7 @@ fn read_backup_value(key: &RegKey, prefix: &str) -> Result<Option<ShellStringVal
     let value_name = format!("{prefix}Value");
     let text = key
         .get_value::<String, _>(&value_name)
-        .map_err(|error| format!("Kite 文件管理器备份缺少 {value_name}：{error}"))?;
+        .map_err(|error| format!("Foldo 文件管理器备份缺少 {value_name}：{error}"))?;
     let expand = required_backup_flag(key, format!("{prefix}Expand"))?;
     Ok(Some(ShellStringValue { text, expand }))
 }
@@ -399,7 +399,7 @@ pub(crate) fn register_start_menu_shortcut() -> Result<String, String> {
     create_shell_link(&executable, &shortcut)?;
     notify_shell_association_change();
     Ok(format!(
-        "已创建开始菜单快捷方式。重启 PowerToys Run 后可搜索 Kite：{}",
+        "已创建开始菜单快捷方式。重启 PowerToys Run 后可搜索 Foldo：{}",
         shortcut.display()
     ))
 }
@@ -433,7 +433,7 @@ fn start_menu_shortcut_path() -> Result<PathBuf, String> {
         .join("Start Menu")
         .join("Programs");
     std::fs::create_dir_all(&programs).map_err(|error| format!("无法创建开始菜单目录：{error}"))?;
-    Ok(programs.join("Kite.lnk"))
+    Ok(programs.join("Foldo.lnk"))
 }
 
 fn create_shell_link(executable: &Path, shortcut: &Path) -> Result<(), String> {
@@ -450,7 +450,7 @@ fn create_shell_link(executable: &Path, shortcut: &Path) -> Result<(), String> {
                 link.SetWorkingDirectory(&HSTRING::from(directory.as_os_str()))
                     .map_err(|error| format!("无法设置快捷方式目录：{error}"))?;
             }
-            link.SetDescription(&HSTRING::from("Kite 文件管理器"))
+            link.SetDescription(&HSTRING::from("Foldo 文件管理器"))
                 .map_err(|error| format!("无法设置快捷方式说明：{error}"))?;
             link.SetIconLocation(&executable, 0)
                 .map_err(|error| format!("无法设置快捷方式图标：{error}"))?;
@@ -584,7 +584,7 @@ fn enable_default_file_manager(
     kite_command: &str,
 ) -> Result<String, String> {
     if kite_command.trim().is_empty() {
-        return Err("Kite 打开命令为空".to_string());
+        return Err("Foldo 打开命令为空".to_string());
     }
     let current_open = registry.shell_command(FolderVerb::Open)?;
     let current_explore = registry.shell_command(FolderVerb::Explore)?;
@@ -597,10 +597,10 @@ fn enable_default_file_manager(
             .as_ref()
             .is_some_and(|backup| backup.explore.is_some() && backup.kite_command == kite_command)
     {
-        return Ok("Kite 已是默认文件夹打开方式".to_string());
+        return Ok("Foldo 已是默认文件夹打开方式".to_string());
     }
     if current_is_new_kite && existing_backup.is_none() {
-        return Ok("Kite 已是默认文件夹打开方式".to_string());
+        return Ok("Foldo 已是默认文件夹打开方式".to_string());
     }
 
     let backup = ExplorerIntegrationBackup {
@@ -624,7 +624,7 @@ fn enable_default_file_manager(
     {
         let rollback = restore_shell_commands(registry, &current_open, &current_explore);
         return Err(with_rollback_error(
-            format!("无法启用 Kite 默认文件管理器：{error}"),
+            format!("无法启用 Foldo 默认文件管理器：{error}"),
             rollback,
         ));
     }
@@ -633,7 +633,7 @@ fn enable_default_file_manager(
     {
         let rollback = restore_shell_commands(registry, &current_open, &current_explore);
         return Err(with_rollback_error(
-            format!("无法启用 Kite 默认文件管理器：{error}"),
+            format!("无法启用 Foldo 默认文件管理器：{error}"),
             rollback,
         ));
     }
@@ -645,7 +645,7 @@ fn enable_default_file_manager(
         ));
     }
 
-    Ok("Kite 已设为默认文件夹打开方式".to_string())
+    Ok("Foldo 已设为默认文件夹打开方式".to_string())
 }
 
 fn with_rollback_error(message: String, rollback: Result<(), String>) -> String {
@@ -657,7 +657,7 @@ fn with_rollback_error(message: String, rollback: Result<(), String>) -> String 
 
 fn restore_default_file_manager(registry: &mut impl ExplorerRegistry) -> Result<String, String> {
     let Some(backup) = registry.backup()? else {
-        return Err("Kite 没有可恢复的默认文件管理器设置".to_string());
+        return Err("Foldo 没有可恢复的默认文件管理器设置".to_string());
     };
     let current_open = registry.shell_command(FolderVerb::Open)?;
     let current_explore = registry.shell_command(FolderVerb::Explore)?;
@@ -671,7 +671,7 @@ fn restore_default_file_manager(registry: &mut impl ExplorerRegistry) -> Result<
         .as_ref()
         .is_some_and(|_| current_explore != expected)
     {
-        return Err("文件夹默认打开方式已由其他应用更改。Kite 未覆盖当前设置。".to_string());
+        return Err("文件夹默认打开方式已由其他应用更改。Foldo 未覆盖当前设置。".to_string());
     }
 
     let mut previous_open = backup.open.previous.clone();
@@ -694,7 +694,7 @@ fn restore_default_file_manager(registry: &mut impl ExplorerRegistry) -> Result<
 
     if let Err(error) = registry.clear_backup() {
         return Err(format!(
-            "文件夹打开方式已恢复，但清理 Kite 设置失败：{error}"
+            "文件夹打开方式已恢复，但清理 Foldo 设置失败：{error}"
         ));
     }
     Ok("已恢复之前的文件夹打开方式".to_string())
@@ -807,7 +807,7 @@ mod tests {
             .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"))
             .join("System32")
             .join("notepad.exe");
-        let shortcut = directory.join("Kite.lnk");
+        let shortcut = directory.join("Foldo.lnk");
 
         create_shell_link(&executable, &shortcut).expect("create shell link");
         assert!(shortcut.is_file());

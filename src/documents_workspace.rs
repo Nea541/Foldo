@@ -353,7 +353,7 @@ impl DocumentsWorkspace {
         document.provider_id = resolved.descriptor.provider_id.clone();
         let Some(view) = Self::create_view(&document, &self.registry, resolved.session, window, cx)
         else {
-            self.error = Some(format!("{} 无法在 Kite 中打开", path.display()).into());
+            self.error = Some(format!("{} 无法在 Foldo 中打开", path.display()).into());
             return;
         };
         let subscriptions = Self::subscribe_document(&view, window, cx);
@@ -1579,7 +1579,7 @@ impl DocumentsWorkspace {
                         div()
                             .text_lg()
                             .font_semibold()
-                            .child("文件已在 Kite 外修改"),
+                            .child("文件已在 Foldo 外修改"),
                     )
                     .child(
                         div()
@@ -2225,7 +2225,7 @@ pub(crate) fn open_documents_window(
         .first()
         .and_then(|path| path.file_name())
         .map(|name| format!("Documents — {}", name.to_string_lossy()))
-        .unwrap_or_else(|| "Kite Documents".to_string());
+        .unwrap_or_else(|| "Foldo Documents".to_string());
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(title.into()),

@@ -119,7 +119,7 @@ pub(crate) fn evaluate_permission_request(
     let mut notices = Vec::new();
     if policy == PermissionPolicy::AgentManaged {
         notices.push(
-            "Kite 未强制限制此请求；Profile 能力仅作声明，实际权限边界由 Agent 自身管理。"
+            "Foldo 未强制限制此请求；Profile 能力仅作声明，实际权限边界由 Agent 自身管理。"
                 .to_string(),
         );
     } else if let Some(reason) = block_reason {
@@ -129,7 +129,7 @@ pub(crate) fn evaluate_permission_request(
     }
     if !capabilities.permission_requests {
         notices.push(
-            "Profile 声明不请求权限，但 Agent 仍发起了请求；Kite 仍按当前策略处理。".to_string(),
+            "Profile 声明不请求权限，但 Agent 仍发起了请求；Foldo 仍按当前策略处理。".to_string(),
         );
     }
 
@@ -169,7 +169,7 @@ pub(crate) fn blocked_decision_message(
             .any(|option| option.kind == option_kind)
     {
         return format!(
-            "Agent 未提供 {} 对应的 `{option_kind}` 选项，Kite 不会使用其他授权范围替代。",
+            "Agent 未提供 {} 对应的 `{option_kind}` 选项，Foldo 不会使用其他授权范围替代。",
             decision.label()
         );
     }
@@ -199,25 +199,25 @@ fn allow_block_reason(
         PermissionPolicy::AgentManaged => None,
         PermissionPolicy::ReadOnly if risk == AgentPermissionRisk::Read => None,
         PermissionPolicy::ReadOnly => Some(
-            "只读策略已禁用允许操作。Kite 不会授权写入文件、执行命令或网络访问；外部 Agent 仍可能在其自身权限范围内运行。"
+            "只读策略已禁用允许操作。Foldo 不会授权写入文件、执行命令或网络访问；外部 Agent 仍可能在其自身权限范围内运行。"
                 .to_string(),
         ),
         PermissionPolicy::ConfirmWrites => match risk {
             AgentPermissionRisk::Read => None,
             AgentPermissionRisk::Write if capabilities.write_files => None,
             AgentPermissionRisk::Write => Some(
-                "Profile 未声明“写入文件”能力，Kite 已禁用写入授权。".to_string(),
+                "Profile 未声明“写入文件”能力，Foldo 已禁用写入授权。".to_string(),
             ),
             AgentPermissionRisk::Execute if capabilities.execute_commands => None,
             AgentPermissionRisk::Execute => Some(
-                "Profile 未声明“执行命令”能力，Kite 已禁用命令授权。".to_string(),
+                "Profile 未声明“执行命令”能力，Foldo 已禁用命令授权。".to_string(),
             ),
             AgentPermissionRisk::Network if capabilities.network => None,
             AgentPermissionRisk::Network => Some(
-                "Profile 未声明“网络访问”能力，Kite 已禁用网络授权。".to_string(),
+                "Profile 未声明“网络访问”能力，Foldo 已禁用网络授权。".to_string(),
             ),
             AgentPermissionRisk::Other => Some(
-                "Kite 无法识别该工具调用的风险类型，已禁用允许操作。".to_string(),
+                "Foldo 无法识别该工具调用的风险类型，已禁用允许操作。".to_string(),
             ),
         },
     }

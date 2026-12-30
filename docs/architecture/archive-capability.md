@@ -1,8 +1,8 @@
 # Kite 归档能力契约（ZIP / TAR.GZ）
 
 - 状态：Core API / CLI / MCP 与 Windows/macOS 归档 UI 已实现
-- 实现 Issue：[#281](https://github.com/wyz541/Kite/issues/281)
-- 父 Issue：[#276](https://github.com/wyz541/Kite/issues/276)
+- 实现 Issue：[#281](https://github.com/Nea541/Foldo/issues/281)
+- 父 Issue：[#276](https://github.com/Nea541/Foldo/issues/276)
 - 上位约束：[能力契约与 CLI 验收](capability-contract.md)、[Core API 与多端外壳](core-api.md)
 - 相关文档：[右键菜单架构](context-menu.md)、[跨平台架构](platforms.md)
 

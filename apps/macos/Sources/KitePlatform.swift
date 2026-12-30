@@ -406,7 +406,7 @@ enum KitePlatform {
 
     static func setKiteAsDefaultFileViewer() async throws {
         guard let bundleIdentifier = Bundle.main.bundleIdentifier else {
-            throw platformError("无法读取 Kite 的应用标识。")
+            throw platformError("无法读取 Foldo 的应用标识。")
         }
 
         try setGlobalFileViewer(bundleIdentifier)

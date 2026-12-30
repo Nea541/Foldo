@@ -371,8 +371,8 @@ def load_exception_registry(path: Path) -> list[dict]:
         if rule["category"] == "business-debt":
             if not rule["release_blocking"]:
                 fail(f"{rule_id}: business-debt must be release_blocking=true")
-            if not isinstance(rule["issue"], str) or not rule["issue"].startswith("https://github.com/wyz541/Kite/issues/"):
-                fail(f"{rule_id}: business-debt needs an owning Kite issue URL")
+            if not isinstance(rule["issue"], str) or not rule["issue"].startswith("https://github.com/Nea541/Foldo/issues/"):
+                fail(f"{rule_id}: business-debt needs an owning Foldo issue URL")
         elif rule["release_blocking"]:
             fail(f"{rule_id}: {rule['category']} cannot be release_blocking")
         if rule["category"] != "business-debt" and rule["issue"] is not None:
@@ -513,7 +513,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--repo",
-        default=os.environ.get("GITHUB_REPOSITORY", "wyz541/Kite"),
+        default=os.environ.get("GITHUB_REPOSITORY", "Nea541/Foldo"),
         help="owner/repo used for --check-open-parity-prs",
     )
     args = parser.parse_args()

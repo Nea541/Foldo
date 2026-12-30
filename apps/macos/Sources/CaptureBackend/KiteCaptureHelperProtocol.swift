@@ -14,9 +14,9 @@ struct KiteCaptureHelperFailure: Codable, Error {
         Self(
             kind: "external",
             code: "screen_capture_permission_denied",
-            message: "Kite 需要“屏幕录制”权限才能枚举窗口和捕获屏幕。",
+            message: "Foldo 需要“屏幕录制”权限才能枚举窗口和捕获屏幕。",
             retryable: false,
-            recovery: "打开“系统设置 > 隐私与安全性 > 屏幕与系统音频录制”，允许 Kite 后重新启动应用。",
+            recovery: "打开“系统设置 > 隐私与安全性 > 屏幕与系统音频录制”，允许 Foldo 后重新启动应用。",
             details: ["settingsURL": "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"]
         )
     }
@@ -25,9 +25,9 @@ struct KiteCaptureHelperFailure: Codable, Error {
         Self(
             kind: "external",
             code: "accessibility_permission_denied",
-            message: "Kite 需要“辅助功能”权限才能自动滚动长截图。",
+            message: "Foldo 需要“辅助功能”权限才能自动滚动长截图。",
             retryable: false,
-            recovery: "打开“系统设置 > 隐私与安全性 > 辅助功能”，允许 Kite 后重试；也可切换到手动滚动模式。",
+            recovery: "打开“系统设置 > 隐私与安全性 > 辅助功能”，允许 Foldo 后重试；也可切换到手动滚动模式。",
             details: ["settingsURL": "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]
         )
     }
@@ -104,7 +104,7 @@ struct KiteCaptureHelperFailure: Codable, Error {
             code: "capture_helper_failure",
             message: message,
             retryable: true,
-            recovery: "重试截图；若问题持续，请重新构建 Kite macOS helper。",
+            recovery: "重试截图；若问题持续，请重新构建 Foldo macOS helper。",
             details: nil
         )
     }

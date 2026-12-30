@@ -140,10 +140,10 @@ pub(crate) fn request_file_drag(window: &Window, paths: &[PathBuf]) -> Result<()
 
 pub(crate) fn window_hwnd(window: &Window) -> Result<HWND, String> {
     let handle = HasWindowHandle::window_handle(window)
-        .map_err(|error| format!("无法读取 Kite 窗口句柄：{error}"))?;
+        .map_err(|error| format!("无法读取 Foldo 窗口句柄：{error}"))?;
     match handle.as_raw() {
         RawWindowHandle::Win32(handle) => Ok(HWND(handle.hwnd.get() as *mut c_void)),
-        _ => Err("Kite 窗口不是 Win32 窗口".to_string()),
+        _ => Err("Foldo 窗口不是 Win32 窗口".to_string()),
     }
 }
 

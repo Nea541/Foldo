@@ -114,7 +114,7 @@ pub(crate) fn launch(
         .executable_or_bundle
         .ok_or_else(|| format!("工具没有可执行文件：{tool_id}"))?;
     if executable.starts_with("kite-internal:") {
-        return Err(format!("Kite 内建工具应由应用分发器处理：{tool_id}"));
+        return Err(format!("Foldo 内建工具应由应用分发器处理：{tool_id}"));
     }
     let resolved = resolve_executable(&executable)?;
     ui_preferences::invoke_tool(tool_id, role, paths, working_directory, &resolved)

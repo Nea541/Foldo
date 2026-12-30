@@ -36,7 +36,8 @@ const AUTO_DOWNLOAD_RETRY_DELAYS: [Duration; 3] = [
 const AUTO_INSTALL_IDLE_DELAY: Duration = Duration::from_secs(60);
 const PROGRESS_POLL_INTERVAL: Duration = Duration::from_millis(150);
 const OPERATION_STATUS_WAIT_MS: u64 = 1_000;
-const PRIMARY_RELEASE_PREFIX: &str = "https://github.com/Nea541/Kite/releases/";
+const PRIMARY_RELEASE_PREFIX: &str = "https://github.com/Nea541/Foldo/releases/";
+const PRIOR_RELEASE_PREFIX: &str = "https://github.com/Nea541/Kite/releases/";
 const LEGACY_RELEASE_PREFIX: &str = "https://github.com/wyz541/kite/releases/";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -182,7 +183,9 @@ fn packaged_update_runtime() -> bool {
         return executable
             .file_name()
             .and_then(|name| name.to_str())
-            .is_some_and(|name| name.eq_ignore_ascii_case("Kite.exe"));
+            .is_some_and(|name| {
+                name.eq_ignore_ascii_case("Kite.exe") || name.eq_ignore_ascii_case("Foldo.exe")
+            });
     }
     #[cfg(target_os = "macos")]
     {
@@ -386,7 +389,7 @@ fn friendly_updater_error(code: &str, message: &str) -> String {
             if code.contains("checksum") || code.contains("size") || code.contains("changed") {
                 "更新包校验失败，已丢弃该文件，请重试。".to_string()
             } else {
-                "Kite 更新服务返回了无法识别的数据，请稍后重试。".to_string()
+                "Foldo 更新服务返回了无法识别的数据，请稍后重试。".to_string()
             }
         }
         "updater_platform_unsupported" | "updater_install_unsupported" => {
@@ -728,7 +731,7 @@ fn finish_download(
                     let generation = current.background_download_generation;
                     current.phase = UpdatePhase::Failed {
                         message: format!(
-                            "Kite 更新下载失败，将在 {} 后自动重试（{failures}/{AUTO_DOWNLOAD_MAX_TRIES}）：{message}",
+                            "Foldo 更新下载失败，将在 {} 后自动重试（{failures}/{AUTO_DOWNLOAD_MAX_TRIES}）：{message}",
                             format_retry_delay(delay)
                         ),
                         details: Some(details),
@@ -857,7 +860,7 @@ fn install_ready_for_quit(cx: &mut App) {
         operation_slot,
     ) {
         Ok(()) => kite_core::perf_trace::mark("updater.installed_on_quit"),
-        Err(error) => eprintln!("无法在退出时自动安装 Kite 更新：{error}"),
+        Err(error) => eprintln!("无法在退出时自动安装 Foldo 更新：{error}"),
     }
 }
 
@@ -1050,8 +1053,16 @@ pub(crate) fn open_release_notes(cx: &mut App) {
 }
 
 fn is_valid_release_url(url: &str) -> bool {
-    let lower = url.to_ascii_lowercase();
-    lower.starts_with(PRIMARY_RELEASE_PREFIX) || lower.starts_with(LEGACY_RELEASE_PREFIX)
+    [
+        PRIMARY_RELEASE_PREFIX,
+        PRIOR_RELEASE_PREFIX,
+        LEGACY_RELEASE_PREFIX,
+    ]
+    .iter()
+    .any(|prefix| {
+        url.get(..prefix.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+    })
 }
 
 pub(crate) fn settings_update_state(cx: &App) -> SettingsUpdateState {
@@ -1072,24 +1083,24 @@ fn project_settings_state(current: &UpdateCenterState) -> SettingsUpdateState {
         UpdatePhase::Idle => {}
         UpdatePhase::Checking { .. } => {
             state.in_progress = true;
-            state.status = Some("正在检查 Kite 更新…".into());
+            state.status = Some("正在检查 Foldo 更新…".into());
         }
         UpdatePhase::UpToDate {
             current_version, ..
         } => {
-            state.status = Some(format!("Kite {current_version} 已是最新版本").into());
+            state.status = Some(format!("Foldo {current_version} 已是最新版本").into());
         }
         UpdatePhase::Available(details) => {
             fill_details(&mut state, details, false);
             state.status = Some(
                 if auto_update && current.metered {
                     format!(
-                        "发现 Kite {} 新版本；当前网络按流量计费，已暂停自动下载。可手动下载，或连接非计费网络后等待自动检查。",
+                        "发现 Foldo {} 新版本；当前网络按流量计费，已暂停自动下载。可手动下载，或连接非计费网络后等待自动检查。",
                         details.info.latest_version
                     )
                 } else {
                     format!(
-                        "发现 Kite {} 新版本，可下载更新",
+                        "发现 Foldo {} 新版本，可下载更新",
                         details.info.latest_version
                     )
                 }
@@ -1106,24 +1117,24 @@ fn project_settings_state(current: &UpdateCenterState) -> SettingsUpdateState {
             fill_details(&mut state, update, false);
             state.download_progress = Some(*progress);
             state.operation_id = operation_id.clone().map(Into::into);
-            state.status = Some(format!("正在下载 Kite {}…", update.info.latest_version).into());
+            state.status = Some(format!("正在下载 Foldo {}…", update.info.latest_version).into());
         }
         UpdatePhase::Ready(details) => {
             fill_details(&mut state, details, true);
             state.status = Some(
                 if details.info.uses_setup {
                     format!(
-                        "Kite {} 已完成校验，可打开安装向导",
+                        "Foldo {} 已完成校验，可打开安装向导",
                         details.info.latest_version
                     )
                 } else if auto_update {
                     format!(
-                        "Kite {} 已下载并完成校验，将在退出或空闲时自动安装",
+                        "Foldo {} 已下载并完成校验，将在退出或空闲时自动安装",
                         details.info.latest_version
                     )
                 } else {
                     format!(
-                        "Kite {} 已下载并完成校验，可安装并重启",
+                        "Foldo {} 已下载并完成校验，可安装并重启",
                         details.info.latest_version
                     )
                 }
@@ -1140,7 +1151,7 @@ fn project_settings_state(current: &UpdateCenterState) -> SettingsUpdateState {
             fill_details(&mut state, update, false);
             state.download_progress = Some(*progress);
             state.operation_id = operation_id.clone().map(Into::into);
-            state.status = Some(format!("正在安装 Kite {}…", update.info.latest_version).into());
+            state.status = Some(format!("正在安装 Foldo {}…", update.info.latest_version).into());
         }
         UpdatePhase::Failed {
             message,
@@ -1175,14 +1186,17 @@ pub(crate) fn footer_status(cx: &App) -> Option<(SharedString, bool)> {
     let current = state(cx);
     let quiet_download = auto_update_runtime_allowed() && current.auto_update && !current.metered;
     match state(cx).phase {
-        UpdatePhase::Checking { manual: true } => Some(("正在检查 Kite 更新…".into(), false)),
+        UpdatePhase::Checking { manual: true } => Some(("正在检查 Foldo 更新…".into(), false)),
         UpdatePhase::UpToDate {
             current_version,
             manual: true,
-        } => Some((format!("Kite {current_version} 已是最新版本").into(), false)),
+        } => Some((
+            format!("Foldo {current_version} 已是最新版本").into(),
+            false,
+        )),
         UpdatePhase::Available(details) if current.metered => Some((
             format!(
-                "发现 Kite {} 新版本；当前网络按流量计费，已暂停自动下载",
+                "发现 Foldo {} 新版本；当前网络按流量计费，已暂停自动下载",
                 details.info.latest_version
             )
             .into(),
@@ -1190,7 +1204,7 @@ pub(crate) fn footer_status(cx: &App) -> Option<(SharedString, bool)> {
         )),
         UpdatePhase::Available(details) if !quiet_download => Some((
             format!(
-                "发现 Kite {} 新版本，可在设置中下载更新",
+                "发现 Foldo {} 新版本，可在设置中下载更新",
                 details.info.latest_version
             )
             .into(),
@@ -1207,16 +1221,16 @@ pub(crate) fn footer_status(cx: &App) -> Option<(SharedString, bool)> {
                 .map(|fraction| format!(" {}%", (fraction * 100.0).round() as u32))
                 .unwrap_or_default();
             Some((
-                format!("正在下载 Kite {}{percent}…", update.info.latest_version).into(),
+                format!("正在下载 Foldo {}{percent}…", update.info.latest_version).into(),
                 false,
             ))
         }
         UpdatePhase::Ready(details) => Some((
-            format!("Kite {} 已准备好，可安装更新", details.info.latest_version).into(),
+            format!("Foldo {} 已准备好，可安装更新", details.info.latest_version).into(),
             false,
         )),
         UpdatePhase::Installing { update, .. } => Some((
-            format!("正在安装 Kite {}…", update.info.latest_version).into(),
+            format!("正在安装 Foldo {}…", update.info.latest_version).into(),
             false,
         )),
         UpdatePhase::Failed {
@@ -1362,7 +1376,7 @@ mod tests {
         UpdaterCheckUi {
             current_version: "0.6.98".to_string(),
             latest_version: "0.6.99".to_string(),
-            release_url: "https://github.com/Nea541/Kite/releases/tag/v0.6.99".to_string(),
+            release_url: "https://github.com/Nea541/Foldo/releases/tag/v0.6.99".to_string(),
             release_notes: "## Changes\n- Faster updates".to_string(),
             update_available: true,
             reason: "newer".to_string(),
@@ -1440,13 +1454,13 @@ mod tests {
     fn update_check_errors_are_actionable_instead_of_raw_protocol_codes() {
         let network = UiCapabilityError {
             code: "updater_network_unavailable".to_string(),
-            message: "cannot reach the fixed Kite Release source".to_string(),
+            message: "cannot reach the fixed Foldo Release source".to_string(),
             recovery: None,
         };
         let message = update_check_error_message(&network);
         assert!(message.contains("无法连接 GitHub 更新服务"));
         assert!(!message.contains("updater_network_unavailable"));
-        assert!(!message.contains("fixed Kite Release source"));
+        assert!(!message.contains("fixed Foldo Release source"));
     }
 
     #[test]
@@ -1491,6 +1505,9 @@ mod tests {
 
     #[test]
     fn release_links_accept_canonical_and_legacy_repository_paths() {
+        assert!(is_valid_release_url(
+            "https://github.com/Nea541/Foldo/releases/tag/v0.6.99"
+        ));
         assert!(is_valid_release_url(
             "https://github.com/Nea541/Kite/releases/tag/v0.6.99"
         ));

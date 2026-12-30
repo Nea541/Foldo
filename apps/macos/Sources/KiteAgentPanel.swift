@@ -1789,7 +1789,7 @@ struct KiteAgentWindowView: View {
             )
             .ignoresSafeArea(.container, edges: .top)
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Kite Agent 工作区窗口")
+            .accessibilityLabel("Foldo Agent 工作区窗口")
     }
 }
 
@@ -1858,7 +1858,7 @@ final class KiteAgentWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        agentWindow.title = "Kite Agent"
+        agentWindow.title = "Foldo Agent"
         agentWindow.titlebarAppearsTransparent = true
         agentWindow.titleVisibility = .hidden
         agentWindow.isMovableByWindowBackground = true
@@ -1958,6 +1958,6 @@ final class KiteAgentWindowController: NSWindowController, NSWindowDelegate {
 
     private func updateWindowTitle() {
         let folderName = URL(fileURLWithPath: agent.selectedFolderPath).lastPathComponent
-        window?.title = folderName.isEmpty ? "Kite Agent" : "Kite Agent — \(folderName)"
+        window?.title = folderName.isEmpty ? "Foldo Agent" : "Foldo Agent — \(folderName)"
     }
 }

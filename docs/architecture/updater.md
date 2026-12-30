@@ -1,8 +1,8 @@
-# Kite 更新架构
+# Foldo 更新架构
 
 ## 结论
 
-Kite 更新分为四层：
+Foldo 更新分为四层：
 
 - GitHub Release 发现。
 - 平台资产选择。
@@ -19,7 +19,7 @@ Windows 与 macOS 不共享安装脚本。
 
 - 按当前构建通道检测 GitHub Release：稳定构建只接收稳定版，预览构建接收更高版本的 preview 或 stable。
 - 比较语义化版本。
-- 只接受 Kite 仓库的更新资产。
+- 只接受 Foldo 仓库的更新资产。
 - 强制校验 SHA-256。
 - 支持 Windows EXE 更新。
 - 支持 macOS 应用包更新。
@@ -46,7 +46,7 @@ Windows 与 macOS 不共享安装脚本。
 完成后进入“已准备好”状态；不弹窗、不打断当前窗口
         |
         v
-退出 Kite 时自动交给平台助手安装并重启；macOS 无可见窗口空闲 60 秒也可自动安装
+退出 Foldo 时自动交给平台助手安装并重启；macOS 无可见窗口空闲 60 秒也可自动安装
         |
         v
 也可由用户在“设置 > 更新”或侧栏主动选择“立即重启更新”
@@ -80,26 +80,26 @@ Windows 与 macOS 不共享安装脚本。
 
 稳定通道使用以下顺序：
 
-1. 读取 `https://api.github.com/repos/Nea541/Kite/releases/latest`。
-2. API 失败时读取 `https://github.com/Nea541/Kite/releases/latest` 的最终跳转地址。
+1. 读取 `https://api.github.com/repos/Nea541/Foldo/releases/latest`。
+2. API 失败时读取 `https://github.com/Nea541/Foldo/releases/latest` 的最终跳转地址。
 3. 页面回退路径根据跳转标签读取 `SHA256SUMS.txt`；检查阶段不访问下载 CDN，也不要求资产大小已知。
 
 预览通道使用以下顺序：
 
-1. 读取 `https://api.github.com/repos/Nea541/Kite/releases?per_page=30`。
+1. 读取 `https://api.github.com/repos/Nea541/Foldo/releases?per_page=30`。
 2. 过滤草稿并按完整 SemVer 降序排列。
 3. 只选择包含当前 target 规范资产名的 Release；macOS-only Release 不阻塞 Windows 检测。
 4. 同一 Release 存在多个当前 target 资产时返回 `updater_asset_ambiguous`。
-5. API 限流或不可用时读取 `https://github.com/Nea541/Kite/releases.atom`，通过 tag 对应的 `SHA256SUMS.txt` 读取 SHA-256；检查阶段不请求下载 CDN。
+5. API 限流或不可用时读取 `https://github.com/Nea541/Foldo/releases.atom`，通过 tag 对应的 `SHA256SUMS.txt` 读取 SHA-256；检查阶段不请求下载 CDN。
 
-自动更新信息必须来自固定 Kite Release 源。主分支 `Cargo.toml` 只用于旧版错误信息的诊断提示，不能决定“已是最新”，也不能替代资产 SHA-256。GitHub API 提供发布说明和资产摘要。标签必须能解析为语义化版本。
+自动更新信息必须来自固定 Foldo Release 源。主分支 `Cargo.toml` 只用于旧版错误信息的诊断提示，不能决定“已是最新”，也不能替代资产 SHA-256。GitHub API 提供发布说明和资产摘要。标签必须能解析为语义化版本。
 
 ## 版本规则
 
 - 当前版本来自构建时写入的 `KITE_BUILD_VERSION`：发布包由 `KITE_RELEASE_TAG` 得到完整 SemVer（例如 `0.6.99-preview.5`），开发构建回退到 `CARGO_PKG_VERSION`。
 - `KITE_BUILD_CHANNEL` 由预发布标识派生：`stable` 或 `preview`；`channel=auto` 使用该值。
 - Release 标签允许带 `v` 前缀。
-- 只有最新版本大于当前版本时，Kite 才提供更新。
+- 只有最新版本大于当前版本时，Foldo 才提供更新。
 - 相同版本显示“已是最新版本”。
 - 当前版本高于最新版本时不降级。
 - 预览构建在 `0.6.99-preview.5` 可以收到 `0.6.99-preview.6`，并在稳定 `0.6.99` 发布后迁移到稳定版。
@@ -126,18 +126,18 @@ Release API 的 `digest` 是首选 SHA-256 来源。
 资产 URL 必须位于以下前缀：
 
 ```text
-https://github.com/Nea541/Kite/releases/download/
+https://github.com/Nea541/Foldo/releases/download/
 ```
 
 下载先写入 `.part` 文件。
-Kite 在下载结束后流式计算 SHA-256。
+Foldo 在下载结束后流式计算 SHA-256。
 中断的下载通过 HTTP Range 从现有 `.part` 文件继续。
-大小或摘要不匹配时，Kite 删除临时文件。
-Kite 只在完整校验后把临时文件改名。
+大小或摘要不匹配时，Foldo 删除临时文件。
+Foldo 只在完整校验后把临时文件改名。
 
 ## 网络与代理
 
-“设置 > 更新 > 下载路线”只作用于更新检查与下载，不改变 Kite 其余网络功能。
+“设置 > 更新 > 下载路线”只作用于更新检查与下载，不改变 Foldo 其余网络功能。
 
 - 留空：使用现有的环境代理、平台系统代理和直连候选。
 - `https://mirror.example.com/`：作为 HTTPS 镜像前缀，将固定 GitHub URL 拼接到该前缀后。
@@ -154,7 +154,7 @@ macOS 系统代理读取 `scutil --proxy` 中已启用的 HTTPS、HTTP 或 SOCKS
 
 下载连接失败、读取中断、HTTP `403`、`408`、`425`、`429`、`5xx` 和校验失败会重试。
 资产请求的 `403` 会重新请求 Release 资产地址以获取新的重定向。
-Kite 最多执行五轮下载尝试。
+Foldo 最多执行五轮下载尝试。
 传输中断时保留未完成的 `.part` 文件并从断点继续。
 校验失败时删除临时文件并从零重新下载。
 普通 `4xx` 拒绝不会在同一轮内重复请求。
@@ -165,9 +165,9 @@ Kite 最多执行五轮下载尝试。
 
 Windows Core 创建隐藏 PowerShell 助手。
 Windows Core 在下载前检查当前 EXE 文件及所在目录是否可写。
-检查失败时，Kite 不下载、不退出，并提示用户复制到可写目录。
-助手最多等待当前 Kite PID 10 秒。
-助手强制结束同名 Kite 进程。
+检查失败时，Foldo 不下载、不退出，并提示用户复制到可写目录。
+助手最多等待当前 Foldo PID 10 秒。
+助手强制结束同名 Foldo 进程。
 助手直接尝试把当前 EXE 移动为 `Kite.exe.old`。
 移动失败时，助手重试。
 重试直接重命名目标文件。
@@ -186,7 +186,7 @@ Windows Core 在下载前检查当前 EXE 文件及所在目录是否可写。
 SwiftUI 模型在后台调用共享 Core。
 Core 下载并校验 macOS ZIP。
 AppKit 层创建 `/bin/bash` 安装助手。
-助手等待当前 Kite PID 退出。
+助手等待当前 Foldo PID 退出。
 助手使用 `/usr/bin/ditto -x -k` 解压应用包。
 助手把旧 `Kite.app` 移动为备份。
 助手安装新 `Kite.app`。
@@ -204,7 +204,7 @@ AppKit 层创建 `/bin/bash` 安装助手。
 - 自动下载失败最多尝试 4 次，间隔依次为 1 分钟、10 分钟和 1 小时；达到上限后回到手动“下载更新”流程。
 - Windows 会读取系统连接成本。当前网络按流量计费、漫游或超出流量上限时，不自动下载但保留手动下载按钮；下一次计划检查发现网络不再计费时自动恢复。
 - 下载期间不弹出对话框；设置页原地显示进度，`quiet update` 模式下侧栏只在准备好后显示“重启更新”。
-- 下载完成且自动更新开启时，退出 Kite 会由平台助手自动替换并启动新版本；macOS 在没有可见窗口且没有未保存文档、空闲 60 秒时也会自动安装。
+- 下载完成且自动更新开启时，退出 Foldo 会由平台助手自动替换并启动新版本；macOS 在没有可见窗口且没有未保存文档、空闲 60 秒时也会自动安装。
 - 有可见窗口时不强制重启；用户可随时点击“立即重启更新”。
 - 自动更新关闭时，手动检查只展示可用版本与“下载更新”按钮，下载后仍需显式确认安装。
 
@@ -212,8 +212,8 @@ AppKit 层创建 `/bin/bash` 安装助手。
 
 ## UI 入口
 
-Windows 入口位于 `Kite > 检查更新…` 和“Kite 设置”的“更新”页；有更新状态时侧栏提供直达更新设置的入口。
-macOS 入口位于应用菜单 `检查更新…` 和“Kite 设置”的“更新”页；侧栏同样显示更新状态。
+Windows 入口位于 `Foldo > 检查更新…` 和“Foldo 设置”的“更新”页；有更新状态时侧栏提供直达更新设置的入口。
+macOS 入口位于应用菜单 `检查更新…` 和“Foldo 设置”的“更新”页；侧栏同样显示更新状态。
 Windows 在状态栏显示检查、下载和安装状态。
 macOS 在状态栏显示检查、下载和安装状态。
 检查结果直接显示在原有“更新”页中，不创建额外弹窗。
@@ -258,7 +258,7 @@ macOS 不实现第二套版本比较或资产选择逻辑。
 ## 安全
 
 - 客户端不保存 GitHub Token。
-- 更新源固定为 `Nea541/Kite`；`wyz541/kite` 仅作为历史资产 URL 兼容前缀接受，不能覆盖规范来源。
+- 更新源固定为 `Nea541/Foldo`；`Nea541/Foldo` 仅作为历史资产 URL 兼容前缀接受，不能覆盖规范来源。
 - 资产 URL 使用固定前缀校验。
 - 代理不会替代 Release 资产地址或摘要校验。
 - 摘要缺失时拒绝更新。
@@ -270,9 +270,9 @@ macOS 不实现第二套版本比较或资产选择逻辑。
 
 ## 失败处理
 
-- 当前版本已是最新时，Kite 不请求 Release API。
+- 当前版本已是最新时，Foldo 不请求 Release API。
 - API 限流时使用 Release 页面回退。
-- 自动更新信息不可用时，Kite 提示稍后重试或手动下载。
+- 自动更新信息不可用时，Foldo 提示稍后重试或手动下载。
 - 界面不显示底层 `HTTP`、`TLS` 和库文档错误。
 - 下载会使用代理候选、直连回退和短暂重试。
 - 网络失败时保留当前版本。

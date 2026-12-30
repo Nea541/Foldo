@@ -1,9 +1,9 @@
 # Kite 文件操作能力契约
 
 - 状态：P2.1 Core API/CLI/MCP 已实现；Windows/macOS UI 迁移待后续
-- 父任务：[Issue #275](https://github.com/wyz541/Kite/issues/275)
-- 能力实现：[Issue #279](https://github.com/wyz541/Kite/issues/279)
-- 任务模型来源：[Issue #242](https://github.com/wyz541/Kite/issues/242)
+- 父任务：[Issue #275](https://github.com/Nea541/Foldo/issues/275)
+- 能力实现：[Issue #279](https://github.com/Nea541/Foldo/issues/279)
+- 任务模型来源：[Issue #242](https://github.com/Nea541/Foldo/issues/242)
 - 上位约束：[能力契约与 CLI 验收](capability-contract.md)
 - 相关文档：[Core API](core-api.md)、[跨平台架构](platforms.md)、[文件操作任务矩阵](file-operations.md)
 

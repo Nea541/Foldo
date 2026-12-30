@@ -726,7 +726,7 @@ enum KiteToolLaunchError: LocalizedError {
         case .unknownTool(let toolID):
             return "未知工具：\(toolID)"
         case .internalTool(let toolID):
-            return "内建工具必须由 Kite 分发：\(toolID)"
+            return "内建工具必须由 Foldo 分发：\(toolID)"
         case .recipeUnavailable:
             return "该工具不支持当前目标或操作。"
         case .toolUnavailable:

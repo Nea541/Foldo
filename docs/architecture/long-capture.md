@@ -1,6 +1,6 @@
 # Long Capture Core Design
 
-Issue: [#268](https://github.com/wyz541/Kite/issues/268)
+Issue: [#268](https://github.com/Nea541/Foldo/issues/268)
 
 ## Boundary
 

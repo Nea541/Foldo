@@ -133,7 +133,7 @@ impl AgentReviewWindow {
         );
         let options = WindowOptions {
             titlebar: Some(TitlebarOptions {
-                title: Some("Kite 编辑器 — Agent 结果".into()),
+                title: Some("Foldo 编辑器 — Agent 结果".into()),
                 ..Default::default()
             }),
             window_bounds: Some(WindowBounds::centered(size(px(980.), px(760.)), cx)),
@@ -807,7 +807,7 @@ impl AgentReviewWindow {
                     })
                     .when(self.review.transport == AgentTransport::Cli, |card| {
                         card.child(div().text_xs().text_color(cx.theme().warning).child(
-                            "普通 CLI 无法接收 Kite 的交互式权限回复；请在 CLI 自身界面处理。",
+                            "普通 CLI 无法接收 Foldo 的交互式权限回复；请在 CLI 自身界面处理。",
                         ))
                     })
                     .child(
@@ -990,7 +990,7 @@ impl AgentReviewWindow {
                                 .flex_1()
                                 .text_xs()
                                 .text_color(cx.theme().danger)
-                                .child("文件在审核后发生变化。Kite 不会覆盖；请重新生成 diff 并再次确认。"),
+                                .child("文件在审核后发生变化。Foldo 不会覆盖；请重新生成 diff 并再次确认。"),
                         )
                         .child(
                             Button::new(reconfirm_id)
@@ -1186,7 +1186,7 @@ pub(crate) fn open_agent_review_window(
 ) -> Result<AnyWindowHandle, String> {
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some(format!("Kite Agent 结果 — {}", review.agent).into()),
+            title: Some(format!("Foldo Agent 结果 — {}", review.agent).into()),
             ..Default::default()
         }),
         window_bounds: Some(WindowBounds::centered(size(px(980.), px(760.)), cx)),

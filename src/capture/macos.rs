@@ -164,7 +164,7 @@ pub(crate) fn scroll(
             "macOS capture helper did not post the long-capture scroll event",
         )
         .retryable(true)
-        .with_recovery("Grant Accessibility permission to Kite and retry automatic long capture."))
+        .with_recovery("Grant Accessibility permission to Foldo and retry automatic long capture."))
     }
 }
 

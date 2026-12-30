@@ -161,7 +161,7 @@ struct KiteSettingsView: View {
 
             Divider()
 
-            Text("Kite \(KiteSettingsView.appVersion)")
+            Text("Foldo \(KiteSettingsView.appVersion)")
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -263,7 +263,7 @@ struct KiteSettingsView: View {
                 SettingsCard {
                     SettingsRow(
                         title: "恢复上次会话",
-                        detail: "重新打开 Kite 时恢复页签和目录。"
+                        detail: "重新打开 Foldo 时恢复页签和目录。"
                     ) {
                         Toggle("", isOn: restoreSessionBinding)
                             .labelsHidden()
@@ -311,7 +311,7 @@ struct KiteSettingsView: View {
             SettingsCard {
                 SettingsRow(
                     title: "外观",
-                    detail: "选择 Kite 窗口使用的明暗外观。"
+                    detail: "选择 Foldo 窗口使用的明暗外观。"
                 ) {
                     Picker("", selection: appearanceBinding) {
                         ForEach(KiteAppearance.allCases) { appearance in
@@ -386,10 +386,10 @@ struct KiteSettingsView: View {
                 SettingsCard {
                     SettingsRow(
                         title: KitePlatform.canSetDefaultFolderHandler
-                            ? "使用 Kite 打开文件夹"
-                            : "使用 Kite 处理 Finder 显示请求",
+                            ? "使用 Foldo 打开文件夹"
+                            : "使用 Foldo 处理 Finder 显示请求",
                         detail: KitePlatform.canSetDefaultFolderHandler
-                            ? "Kite 成为文件夹的默认应用。"
+                            ? "Foldo 成为文件夹的默认应用。"
                             : "macOS 26 及更高版本保留 Finder 作为默认文件夹应用。"
                     ) {
                         Button("设为默认…") {
@@ -400,7 +400,7 @@ struct KiteSettingsView: View {
                     SettingsDivider()
                     SettingsRow(
                         title: "恢复 Finder",
-                        detail: "撤销 Kite 写入的默认文件查看器设置。"
+                        detail: "撤销 Foldo 写入的默认文件查看器设置。"
                     ) {
                         Button("恢复…") {
                             model.restoreFinderAsDefaultFileViewer()
@@ -554,7 +554,7 @@ struct KiteSettingsView: View {
 
                     SettingsRow(
                         title: "当前版本",
-                        detail: "Kite \(KiteSettingsView.appVersion)"
+                        detail: "Foldo \(KiteSettingsView.appVersion)"
                     ) {
                         Button {
                             model.checkForUpdates()
@@ -579,9 +579,9 @@ struct KiteSettingsView: View {
                         SettingsRow(
                             title: model.updateReadyForInstall
                                 ? (model.preferences.autoUpdate
-                                    ? "Kite \(latestVersion) 已准备好，将在退出或空闲时自动安装"
-                                    : "Kite \(latestVersion) 已准备好")
-                                : "Kite \(latestVersion) 可用",
+                                    ? "Foldo \(latestVersion) 已准备好，将在退出或空闲时自动安装"
+                                    : "Foldo \(latestVersion) 已准备好")
+                                : "Foldo \(latestVersion) 可用",
                             detail: "当前版本：\(KiteSettingsView.appVersion)"
                         ) {
                             HStack(spacing: 8) {
@@ -761,7 +761,7 @@ struct KiteSettingsView: View {
                     .frame(width: 64, height: 64)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Kite")
+                    Text("Foldo")
                         .font(.system(size: 24, weight: .semibold))
                     Text("版本 \(KiteSettingsView.appVersion)")
                         .font(.system(size: 12))
@@ -769,7 +769,7 @@ struct KiteSettingsView: View {
                 }
             }
 
-            Text("MIT License · Kite \(KiteSettingsView.appVersion)")
+            Text("MIT License · Foldo \(KiteSettingsView.appVersion)")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.tertiary)
         }

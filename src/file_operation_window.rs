@@ -513,7 +513,7 @@ fn start_operation(
 
     let mut options = TitleBar::window_options();
     options.titlebar = Some(TitlebarOptions {
-        title: Some(format!("Kite {}进度", kind.label()).into()),
+        title: Some(format!("Foldo {}进度", kind.label()).into()),
         ..TitleBar::title_bar_options()
     });
     options.window_bounds = Some(WindowBounds::centered(size(px(560.), px(350.)), cx));
@@ -861,7 +861,7 @@ impl Render for FileOperationWindow {
                                     .text_size(px(12.5))
                                     .font_medium()
                                     .text_color(theme.muted_foreground)
-                                    .child(format!("Kite {}进度", self.kind.label())),
+                                    .child(format!("Foldo {}进度", self.kind.label())),
                             ),
                     ),
             )

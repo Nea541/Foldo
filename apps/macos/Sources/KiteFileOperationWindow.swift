@@ -87,7 +87,7 @@ final class KiteFileOperationWindowController: NSWindowController, NSWindowDeleg
             backing: .buffered,
             defer: false
         )
-        window.title = "Kite \(state.request.name)进度"
+        window.title = "Foldo \(state.request.name)进度"
         window.contentMinSize = NSSize(width: 520, height: 300)
         window.isReleasedWhenClosed = false
         super.init(window: window)

@@ -209,7 +209,7 @@ final class KitePinnedWindowController: NSWindowController, NSWindowDelegate {
     private func apply(_ updated: KitePinnedImageSession) {
         session = updated
         guard let window else { return }
-        window.title = "Kite 贴图 · 层级 \(updated.layer)"
+        window.title = "Foldo 贴图 · 层级 \(updated.layer)"
         window.alphaValue = CGFloat(min(1, max(0, updated.opacity)))
     }
 
@@ -237,7 +237,7 @@ final class KitePinnedWindowController: NSWindowController, NSWindowDelegate {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "无法关闭贴图"
-        alert.informativeText = "Kite Core 未能保存贴图关闭状态：\(error.localizedDescription)"
+        alert.informativeText = "Foldo Core 未能保存贴图关闭状态：\(error.localizedDescription)"
         alert.addButton(withTitle: "好")
         alert.beginSheetModal(for: window) { _ in }
     }

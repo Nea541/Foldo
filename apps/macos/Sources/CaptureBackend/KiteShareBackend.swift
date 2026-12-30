@@ -8,7 +8,7 @@ final class KiteShareBackend {
         guard FileManager.default.isReadableFile(atPath: path) else {
             throw KiteCaptureHelperFailure.unauthorized(
                 "share_permission_denied",
-                "Kite 无法读取要分享的截图文件。",
+                "Foldo 无法读取要分享的截图文件。",
                 recovery: "确认截图临时文件仍存在，然后重试。"
             )
         }
@@ -46,7 +46,7 @@ private final class KiteSharePanelController: NSObject, NSWindowDelegate, NSShar
         let buttons = NSStackView(views: [shareButton, cancelButton])
         buttons.orientation = .horizontal
         buttons.spacing = 8
-        let label = NSTextField(labelWithString: "选择系统分享目标。Kite 不会上传截图。")
+        let label = NSTextField(labelWithString: "选择系统分享目标。Foldo 不会上传截图。")
         label.textColor = .secondaryLabelColor
         let stack = NSStackView(views: [label, buttons])
         stack.orientation = .vertical

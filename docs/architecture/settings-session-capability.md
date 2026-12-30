@@ -1,9 +1,9 @@
 # Kite 设置、会话与导航能力契约
 
 - 状态：P2.3 Core API、CLI、MCP 已实现；Windows/macOS UI 迁移待 P4
-- 父任务：[Issue #275](https://github.com/wyz541/Kite/issues/275)
-- 能力实现：[Issue #287](https://github.com/wyz541/Kite/issues/287)
-- Workbench 会话消费方：[Issue #245](https://github.com/wyz541/Kite/issues/245)
+- 父任务：[Issue #275](https://github.com/Nea541/Foldo/issues/275)
+- 能力实现：[Issue #287](https://github.com/Nea541/Foldo/issues/287)
+- Workbench 会话消费方：[Issue #245](https://github.com/Nea541/Foldo/issues/245)
 - 上位约束：[能力契约与 CLI 验收](capability-contract.md)
 - Core API：[Kite Core API 与多端外壳](core-api.md)
 - 跨平台边界：[Kite 跨平台架构](platforms.md)

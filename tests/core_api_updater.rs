@@ -84,8 +84,8 @@ impl FixtureServer {
     fn release_value(&self, version: &str, asset_name: &str, hash: &str, size: u64) -> Value {
         json!({
             "tag_name": format!("v{version}"),
-            "name": format!("Kite v{version}"),
-            "html_url": format!("https://github.com/wyz541/kite/releases/tag/v{version}"),
+            "name": format!("Foldo v{version}"),
+            "html_url": format!("https://github.com/Nea541/Foldo/releases/tag/v{version}"),
             "body": "## Highlights\n- Deterministic updater fixture.\n",
             "published_at": "2026-11-30T10:00:00Z",
             "draft": false,
@@ -518,17 +518,17 @@ fn invoke_terminal(
     }
 }
 
-fn macos_zip_fixture() -> Vec<u8> {
+fn macos_zip_fixture(name: &str) -> Vec<u8> {
     let mut cursor = Cursor::new(Vec::new());
     {
         let mut writer = ZipWriter::new(&mut cursor);
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
         for (name, bytes) in [
             (
-                "Kite.app/Contents/Info.plist",
+                format!("{name}.app/Contents/Info.plist"),
                 b"<plist><dict><key>CFBundleIdentifier</key><string>com.wyz541.kite</string><key>CFBundleShortVersionString</key><string>0.6.94</string><key>CFBundleVersion</key><string>0.6.94</string></dict></plist>".as_slice(),
             ),
-            ("Kite.app/Contents/MacOS/Kite", b"fixture-kite".as_slice()),
+            (format!("{name}.app/Contents/MacOS/Kite"), b"fixture-kite".as_slice()),
         ] {
             writer.start_file(name, options).expect("start macOS zip fixture");
             writer.write_all(bytes).expect("write macOS zip fixture");
@@ -539,12 +539,16 @@ fn macos_zip_fixture() -> Vec<u8> {
 }
 
 fn zip_fixture() -> Vec<u8> {
+    windows_zip_fixture("Kite.exe")
+}
+
+fn windows_zip_fixture(exe: &str) -> Vec<u8> {
     let mut cursor = Cursor::new(Vec::new());
     {
         let mut writer = ZipWriter::new(&mut cursor);
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
         for (name, bytes) in [
-            ("Kite.exe", b"fixture-kite".as_slice()),
+            (exe, b"fixture-kite".as_slice()),
             ("kensaku-cli.exe", b"fixture-cli".as_slice()),
             ("kensaku-daemon.exe", b"fixture-daemon".as_slice()),
         ] {
@@ -570,7 +574,7 @@ fn updater_page_fallback_selects_setup_from_checksums() {
     let server = FixtureServer::start(asset.clone());
     server.set_release(
         "0.6.94",
-        "Kite-Setup.exe",
+        "Foldo-Setup.exe",
         &hex_sha256(&asset),
         asset.len() as u64,
     );
@@ -581,7 +585,7 @@ fn updater_page_fallback_selects_setup_from_checksums() {
         .invoke("updater_check", json!({}), confirmed_context("setup-page"))
         .unwrap();
     assert_eq!(check.data["source"], "release_page_fallback");
-    assert_eq!(check.data["artifact"]["asset_name"], "Kite-Setup.exe");
+    assert_eq!(check.data["artifact"]["asset_name"], "Foldo-Setup.exe");
     assert_eq!(check.data["artifact"]["sha256"], hex_sha256(&asset));
     let _ = fs::remove_dir_all(root);
 }
@@ -592,7 +596,7 @@ fn updater_rejects_zip_renamed_to_setup_even_with_matching_hash() {
     let server = FixtureServer::start(asset.clone());
     server.set_release(
         "0.6.94",
-        "Kite-Setup.exe",
+        "Foldo-Setup.exe",
         &hex_sha256(&asset),
         asset.len() as u64,
     );
@@ -605,7 +609,7 @@ fn updater_rejects_zip_renamed_to_setup_even_with_matching_hash() {
             confirmed_context("invalid-setup"),
         )
         .unwrap();
-    let path = root.join("Kite-Setup.exe");
+    let path = root.join("Foldo-Setup.exe");
     fs::write(&path, asset).unwrap();
     let failed = invoke_terminal(
         &mut api,
@@ -628,7 +632,7 @@ fn updater_prefers_setup_and_rejects_changed_release_before_handoff() {
     let asset = setup_fixture();
     let hash = hex_sha256(&asset);
     let server = FixtureServer::start(asset.clone());
-    server.set_release("0.6.94", "Kite-Setup.exe", &hash, asset.len() as u64);
+    server.set_release("0.6.94", "Foldo-Setup.exe", &hash, asset.len() as u64);
     let mut release: Value =
         serde_json::from_slice(&server.state.lock().unwrap().release_json).unwrap();
     release["assets"].as_array_mut().unwrap().insert(0, json!({
@@ -645,8 +649,8 @@ fn updater_prefers_setup_and_rejects_changed_release_before_handoff() {
         .unwrap();
     assert_eq!(check.data["install_support"]["method"], "windows_setup");
     let artifact = &check.data["artifact"];
-    assert_eq!(artifact["asset_name"], "Kite-Setup.exe");
-    let path = root.join("Kite-Setup.exe");
+    assert_eq!(artifact["asset_name"], "Foldo-Setup.exe");
+    let path = root.join("Foldo-Setup.exe");
     fs::write(&path, asset).unwrap();
     release["assets"][1]["digest"] = json!(format!("sha256:{}", "1".repeat(64)));
     server.set_release_json(release.clone());
@@ -1089,7 +1093,11 @@ fn updater_preview_artifact_downloads_verifies_and_installs() {
 #[test]
 fn updater_download_verify_and_install_share_one_artifact_identity() {
     check_install_flow(zip_fixture(), "Kite-v0.6.94-windows-x64.zip");
-    check_install_flow(setup_fixture(), "Kite-Setup.exe");
+    check_install_flow(
+        windows_zip_fixture("Foldo.exe"),
+        "Foldo-v0.6.94-windows-x64.zip",
+    );
+    check_install_flow(setup_fixture(), "Foldo-Setup.exe");
 }
 
 fn check_install_flow(asset: Vec<u8>, asset_name: &str) {
@@ -1512,12 +1520,18 @@ fn updater_download_timeout_keeps_recoverable_partial_state() {
 
 #[test]
 fn updater_accepts_release_bound_macos_app_bundle_fixture() {
-    let asset = macos_zip_fixture();
+    for name in ["Foldo", "Kite"] {
+        check_macos_install_flow(name);
+    }
+}
+
+fn check_macos_install_flow(name: &str) {
+    let asset = macos_zip_fixture(name);
     let hash = hex_sha256(&asset);
-    let asset_name = "Kite-v0.6.94-macOS-arm64.zip";
+    let asset_name = format!("{name}-v0.6.94-macOS-arm64.zip");
     let server = FixtureServer::start(asset.clone());
     let root = temporary_root("macos-app-bundle");
-    let artifact_path = root.join("Kite-v0.6.94-macOS-arm64.zip");
+    let artifact_path = root.join(&asset_name);
     fs::write(&artifact_path, &asset).expect("write macOS artifact");
     let capability = UpdaterCapability::for_fixture(
         &server.base_url,

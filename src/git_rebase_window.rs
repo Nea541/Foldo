@@ -452,7 +452,7 @@ impl GitRebaseWindow {
         }
         if plan.protected {
             warnings.push(format!(
-                "{} 是受保护分支，Kite 不允许在此分支改写历史。",
+                "{} 是受保护分支，Foldo 不允许在此分支改写历史。",
                 plan.branch.as_deref().unwrap_or("当前分支")
             ));
         }

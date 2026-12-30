@@ -459,7 +459,7 @@ final class KiteMindmapImportWindowController: NSWindowController, NSWindowDeleg
             formats = try capability.mindmapFormats()
             guard let detected = try capability.mindmapImportSource(path: normalized) else {
                 let supported = formats.filter(\.supported).map(\.displayName).joined(separator: "、")
-                presentError(title: "无法转换此文件", message: "Kite 未识别该文件格式。支持：\(supported)。")
+                presentError(title: "无法转换此文件", message: "Foldo 未识别该文件格式。支持：\(supported)。")
                 return
             }
             source = detected

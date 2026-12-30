@@ -129,7 +129,7 @@ fn main() {
 
             let mut options = TitleBar::window_options();
             options.titlebar = Some(TitlebarOptions {
-                title: Some("Kite".into()),
+                title: Some("Foldo".into()),
                 ..TitleBar::title_bar_options()
             });
             options.window_background = WindowBackgroundAppearance::Blurred;
@@ -139,7 +139,7 @@ fn main() {
             gpui_kit::open_window(options, cx, |window, cx| {
                 cx.new(|cx| KiteWindow::new(window, cx))
             })
-            .expect("failed to open Kite window");
+            .expect("failed to open Foldo window");
             update_center::init(cx);
             schedule_noncritical_startup(cx);
         });

@@ -319,8 +319,9 @@ jobs:
         with:
           name: windows-release
           path: |
-            dist/Kite.exe
-            dist/Kite-Setup.exe
+            dist/Foldo.exe
+            dist/Foldo-Setup.exe
+            dist/Foldo-v*-windows-x64.zip
             dist/Kite-v*-windows-x64.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error

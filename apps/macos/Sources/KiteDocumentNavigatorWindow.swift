@@ -446,7 +446,7 @@ final class KiteDocumentNavigatorWindowController: NSWindowController, NSWindowD
             return error.localizedDescription
         }
         if failure.code == "document_read_only" {
-            return "该文件不支持在 Kite 中编辑。"
+            return "该文件不支持在 Foldo 中编辑。"
         }
         return failure.message.isEmpty ? "无法打开文件。" : failure.message
     }

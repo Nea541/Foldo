@@ -745,7 +745,7 @@ impl RuntimeWorker {
                 },
                 "clientInfo": {
                     "name": "kite",
-                    "title": "Kite",
+                    "title": "Foldo",
                     "version": env!("CARGO_PKG_VERSION")
                 }
             }
@@ -785,7 +785,7 @@ impl RuntimeWorker {
             prompt_blocks.push(json!({
                 "type": "text",
                 "text": format!(
-                    "以下是 Kite 恢复的先前对话，仅作为上下文：\n\n{history}\n\n当前用户请求：\n"
+                    "以下是 Foldo 恢复的先前对话，仅作为上下文：\n\n{history}\n\n当前用户请求：\n"
                 )
             }));
         }
@@ -797,7 +797,7 @@ impl RuntimeWorker {
                 "uri": path_to_uri(&path_buf),
                 "name": path_buf.file_name().and_then(|name| name.to_str()).unwrap_or(path),
                 "title": path,
-                "description": if path_buf.is_dir() { "Kite 选中的目录" } else { "Kite 选中的文件" }
+                "description": if path_buf.is_dir() { "Foldo 选中的目录" } else { "Foldo 选中的文件" }
             }));
         }
         self.restored_messages.clear();
@@ -906,7 +906,7 @@ impl RuntimeWorker {
                 }
                 _ => {
                     if let Some(id) = id {
-                        self.respond_jsonrpc_error(id, -32601, "Kite 不支持该客户端方法")?;
+                        self.respond_jsonrpc_error(id, -32601, "Foldo 不支持该客户端方法")?;
                     }
                     Ok(())
                 }
@@ -1195,7 +1195,7 @@ impl RuntimeWorker {
                 exact_option_id(&pending.options, decision)
                     .ok_or_else(|| {
                         format!(
-                            "Agent 未提供 {} 对应的选项，Kite 不会使用其他授权范围替代。",
+                            "Agent 未提供 {} 对应的选项，Foldo 不会使用其他授权范围替代。",
                             decision.label()
                         )
                     })?

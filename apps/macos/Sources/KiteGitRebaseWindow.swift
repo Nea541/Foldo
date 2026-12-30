@@ -377,7 +377,7 @@ private struct KiteGitRebaseView: View {
             }
             if plan.protected {
                 Label(
-                    "\(plan.branch ?? "当前分支") 是受保护分支，Kite 不允许在此分支改写历史。",
+                    "\(plan.branch ?? "当前分支") 是受保护分支，Foldo 不允许在此分支改写历史。",
                     systemImage: "lock"
                 )
             }

@@ -55,7 +55,7 @@ final class KiteAgentReviewModel: ObservableObject {
 
     func copyCommand(_ command: AgentCommandSuggestionDto) {
         KitePlatform.copyText(command.command)
-        notice = "已复制命令；Kite 不会自动执行"
+        notice = "已复制命令；Foldo 不会自动执行"
         errorMessage = nil
     }
 
@@ -263,7 +263,7 @@ final class KiteAgentReviewWindowController: NSWindowController, NSWindowDelegat
             backing: .buffered,
             defer: false
         )
-        window.title = "Kite Agent 结果 — \(review.agent)"
+        window.title = "Foldo Agent 结果 — \(review.agent)"
         window.titlebarAppearsTransparent = true
         window.minSize = NSSize(width: 720, height: 520)
         window.isReleasedWhenClosed = false
@@ -546,7 +546,7 @@ private struct KiteAgentReviewView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
-                    Text("文件在审核后发生变化。Kite 不会覆盖；请重新生成 diff 并再次确认。")
+                    Text("文件在审核后发生变化。Foldo 不会覆盖；请重新生成 diff 并再次确认。")
                         .font(.system(size: 11))
                         .foregroundStyle(.red)
                     Spacer()
@@ -642,7 +642,7 @@ private struct KiteAgentReviewView: View {
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                         if model.review.transport == .cli {
-                            Text("普通 CLI 无法接收 Kite 的交互式权限回复；请在 CLI 自身界面处理。")
+                            Text("普通 CLI 无法接收 Foldo 的交互式权限回复；请在 CLI 自身界面处理。")
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(.orange)
                         }

@@ -9,7 +9,7 @@ enum KiteWorkbenchCloseScope {
     var alertTitle: String {
         switch self {
         case .window: return "关闭 Workbench 窗口？"
-        case .application: return "退出 Kite？"
+        case .application: return "退出 Foldo？"
         }
     }
 
@@ -18,7 +18,7 @@ enum KiteWorkbenchCloseScope {
         case .window:
             return "仍有文档包含未保存的更改。关闭窗口前请逐项处理。"
         case .application:
-            return "仍有文档包含未保存的更改。退出 Kite 前请逐项处理。"
+            return "仍有文档包含未保存的更改。退出 Foldo 前请逐项处理。"
         }
     }
 }

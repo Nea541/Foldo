@@ -592,7 +592,7 @@ impl GitClientWindow {
         let repository_root = self.repository_root.clone();
         let options = WindowOptions {
             titlebar: Some(TitlebarOptions {
-                title: Some("Kite — Git 提交".into()),
+                title: Some("Foldo — Git 提交".into()),
                 ..Default::default()
             }),
             window_bounds: Some(WindowBounds::centered(size(px(980.), px(720.)), cx)),

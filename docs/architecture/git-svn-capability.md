@@ -1,9 +1,9 @@
 # Kite Git/SVN 能力契约
 
 - 状态：P2.4 契约已定义；Core API、CLI、MCP 首片已实现，双平台 UI 迁移待 P4
-- 实现 Issue：[#290](https://github.com/wyz541/Kite/issues/290)
-- 父 Issue：[#275](https://github.com/wyz541/Kite/issues/275)
-- Git 专题：[#115](https://github.com/wyz541/Kite/issues/115)、[#129](https://github.com/wyz541/Kite/issues/129)、[#145](https://github.com/wyz541/Kite/issues/145)
+- 实现 Issue：[#290](https://github.com/Nea541/Foldo/issues/290)
+- 父 Issue：[#275](https://github.com/Nea541/Foldo/issues/275)
+- Git 专题：[#115](https://github.com/Nea541/Foldo/issues/115)、[#129](https://github.com/Nea541/Foldo/issues/129)、[#145](https://github.com/Nea541/Foldo/issues/145)
 - 上位约束：[能力契约与 CLI 验收](capability-contract.md)、[Core API 与多端外壳](core-api.md)
 - 现有实现背景：[Git 客户端架构](git-client.md)、[右键菜单架构](context-menu.md)
 - 上位原则：[Kite 项目宪法](../design/manifesto.md)

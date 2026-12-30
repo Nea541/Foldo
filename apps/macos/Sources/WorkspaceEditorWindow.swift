@@ -90,7 +90,7 @@ final class WorkspaceEditorWindowController: NSWindowController, NSWindowDelegat
         model = WorkspaceEditorModel(root: normalized, capability: capability)
         let controller = NSHostingController(rootView: WorkspaceEditorView(model: model))
         let window = NSWindow(contentViewController: controller)
-        window.title = "Kite 工作区 — \(URL(fileURLWithPath: normalized).lastPathComponent)"
+        window.title = "Foldo 工作区 — \(URL(fileURLWithPath: normalized).lastPathComponent)"
         window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
         window.setContentSize(NSSize(width: 520, height: 700))
         super.init(window: window)

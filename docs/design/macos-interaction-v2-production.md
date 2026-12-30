@@ -1,9 +1,9 @@
 # Kite macOS Interaction V2 生产集成
 
 - 状态：Implemented；自动化门禁通过，等待真机 VoiceOver / IME 人工验收
-- Feature：[#355](https://github.com/wyz541/Kite/issues/355)
-- Integration gate：[#363](https://github.com/wyz541/Kite/issues/363)
-- Accepted interaction source：[#354](https://github.com/wyz541/Kite/discussions/354)
+- Feature：[#355](https://github.com/Nea541/Foldo/issues/355)
+- Integration gate：[#363](https://github.com/Nea541/Foldo/issues/363)
+- Accepted interaction source：[#354](https://github.com/Nea541/Foldo/discussions/354)
 - Runtime target：`apps/macos/`
 
 ## 版本边界

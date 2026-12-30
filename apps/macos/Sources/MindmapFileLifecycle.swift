@@ -11,7 +11,7 @@ enum MindmapFileLifecycleError: LocalizedError {
         case .sourceMissing:
             return "原文件已被删除，且没有可验证的恢复快照。"
         case .sourceChanged:
-            return "文件已在 Kite 外被修改，请重新载入后再另存为。"
+            return "文件已在 Foldo 外被修改，请重新载入后再另存为。"
         case .recoveryUnavailable:
             return "恢复快照不完整或哈希不匹配。"
         }

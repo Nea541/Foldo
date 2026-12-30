@@ -213,7 +213,7 @@ fn initialize_request() -> Value {
             },
             "clientInfo": {
                 "name": "kite",
-                "title": "Kite",
+                "title": "Foldo",
                 "version": env!("CARGO_PKG_VERSION")
             }
         }
@@ -441,7 +441,7 @@ fn parse_initialize_response(
         return Err(ConnectionFailure::new(
             AgentConnectionStatus::IncompatibleVersion,
             format!(
-                "Agent 使用 ACP 版本 {protocol_version}，Kite 仅支持版本 {ACP_PROTOCOL_VERSION}"
+                "Agent 使用 ACP 版本 {protocol_version}，Foldo 仅支持版本 {ACP_PROTOCOL_VERSION}"
             ),
         ));
     }

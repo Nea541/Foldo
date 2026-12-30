@@ -4579,7 +4579,7 @@ impl CoreApi {
                 CaptureSource {
                     kind: CaptureSourceKind::Derived,
                     id: None,
-                    display_name: Some("Kite OCR image".to_string()),
+                    display_name: Some("Foldo OCR image".to_string()),
                 },
                 1.0,
             )?;
@@ -4912,7 +4912,7 @@ impl CoreApi {
                 CaptureSource {
                     kind: CaptureSourceKind::Derived,
                     id: None,
-                    display_name: Some("Kite clipboard image".to_string()),
+                    display_name: Some("Foldo clipboard image".to_string()),
                 },
                 1.0,
             )?;
@@ -5016,7 +5016,7 @@ impl CoreApi {
                 CaptureSource {
                     kind: CaptureSourceKind::Derived,
                     id: None,
-                    display_name: Some("Kite share image".to_string()),
+                    display_name: Some("Foldo share image".to_string()),
                 },
                 1.0,
             )?;

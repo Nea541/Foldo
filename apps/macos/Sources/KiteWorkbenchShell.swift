@@ -242,6 +242,6 @@ struct KiteWorkbenchShell<Files: View>: View {
     }
 
     private var windowTitle: String {
-        "Kite — " + KiteWorkbenchContextPolicy.projectName(rootPath: model.currentPath)
+        "Foldo — " + KiteWorkbenchContextPolicy.projectName(rootPath: model.currentPath)
     }
 }

@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="assets/kite-icon-master.png" width="132" alt="Kite icon">
+  <img src="assets/kite-icon-master.png" width="132" alt="Foldo icon">
 </p>
 
-<h1 align="center">Kite</h1>
+<h1 align="center">Foldo</h1>
 
 <p align="center">
-  <strong>为 Windows 与 macOS 打造的原生分栏文件管理器</strong>
+  <strong>为 Windows 与 macOS 打造的原生分栏文件管理器</strong><br>
+  <sub>Foldo 原名 Kite，沿用原有设置、工作区和更新记录。</sub>
 </p>
 
 <p align="center">
@@ -13,15 +14,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wyz541/kite/releases/latest"><img src="https://img.shields.io/github/v/release/wyz541/kite?style=flat-square&label=release" alt="Latest release"></a>
-  <a href="https://github.com/wyz541/kite/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wyz541/kite/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
+  <a href="https://github.com/Nea541/Foldo/releases/latest"><img src="https://img.shields.io/github/v/release/Nea541/Foldo?style=flat-square&label=release" alt="Latest release"></a>
+  <a href="https://github.com/Nea541/Foldo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Nea541/Foldo/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows x64">
   <img src="https://img.shields.io/badge/macOS-arm64-000000?style=flat-square&logo=apple&logoColor=white" alt="macOS arm64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2F81F7?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/wyz541/kite/releases/latest"><strong>下载最新版本</strong></a>
+  <a href="https://github.com/Nea541/Foldo/releases/latest"><strong>下载最新版本</strong></a>
+  ·
+  <a href="https://nea541.github.io/Foldo/">交互演示</a>
   ·
   <a href="docs/architecture/platforms.md">平台说明</a>
   ·
@@ -30,12 +33,12 @@
 
 ---
 
-## Kite 是什么
+## Foldo 是什么
 
-Kite 是一款本地优先的原生文件管理器。
+Foldo 是一款本地优先的原生文件管理器。
 它以分栏导航为核心，把目录层级、文件列表、内容预览、属性信息和常用操作放在同一个工作区。
 
-Kite 适合需要频繁移动文件的开发者、设计人员和经常整理大量文件的桌面用户。
+Foldo 适合需要频繁移动文件的开发者、设计人员和经常整理大量文件的桌面用户。
 它不要求用户记住完整路径，也不要求用户通过多个窗口维持上下文。
 
 > 看见路径，理解位置，然后直接行动。
@@ -44,12 +47,12 @@ Kite 适合需要频繁移动文件的开发者、设计人员和经常整理大
 
 下图来自 macOS 实机运行。
 示例使用只读合成目录。
-截图展示完整 Kite 窗口和侧边栏。
+截图来自更名前的 Kite 版本，展示分栏浏览、侧边栏和图片预览。
 侧边栏只显示合成收藏。
 
 <p align="center">
   <a href="docs/images/kite-product-preview-sidebar.png">
-    <img src="docs/images/kite-product-preview-sidebar.png" alt="Kite macOS 完整窗口：侧边栏、四栏文件浏览和图片预览" width="100%">
+    <img src="docs/images/kite-product-preview-sidebar.png" alt="Foldo（原 Kite）macOS 窗口：侧边栏、四栏文件浏览和图片预览" width="100%">
   </a>
 </p>
 
@@ -57,20 +60,27 @@ Kite 适合需要频繁移动文件的开发者、设计人员和经常整理大
 
 ## 下载
 
-请从 [GitHub Releases](https://github.com/wyz541/kite/releases/latest) 下载最新版本。
+请从 [GitHub Releases](https://github.com/Nea541/Foldo/releases/latest) 下载最新版本。
 
 | 平台 | 发布包 | 系统要求 |
 | --- | --- | --- |
-| Windows x64 | `Kite-Setup.exe`（安装版）、`Kite-vX.Y.Z-windows-x64.zip` 或 `Kite.exe`（便携版） | Windows 10 / 11 |
-| macOS Apple Silicon | `Kite-vX.Y.Z-macOS-arm64.zip` | macOS 13 或更新版本 |
+| Windows x64 | `Foldo-Setup.exe`（安装版）、`Foldo-vX.Y.Z-windows-x64.zip` 或 `Foldo.exe`（便携版） | Windows 10 / 11 |
+| macOS Apple Silicon | `Foldo-vX.Y.Z-macOS-arm64.zip` | macOS 13 或更新版本 |
 
-Windows 用户运行 `Kite-Setup.exe` 后，按 `Win+S` 搜索 `Kite` 即可启动。安装器会在当前用户的开始菜单创建快捷方式，系统可能需要一点时间更新搜索结果。
-Kite 安装到 `%LOCALAPPDATA%\Programs\Kite`，无需管理员权限。退出 Kite 后，可在 Windows 设置的“应用”中卸载。
+Windows 用户运行 `Foldo-Setup.exe` 后，按 `Win+S` 搜索 `Foldo` 即可启动。安装器会在当前用户的开始菜单创建快捷方式，系统可能需要一点时间更新搜索结果。
+Foldo 沿用 `%LOCALAPPDATA%\Programs\Kite` 作为安装目录，无需管理员权限。退出 Foldo 后，可在 Windows 设置的“应用”中卸载。
+
+### 从 Kite 升级
+
+- Windows 建议直接运行 [Foldo-Setup.exe](https://github.com/Nea541/Foldo/releases/latest/download/Foldo-Setup.exe) 一次，原安装目录和设置会保留，开始菜单入口会更新为 Foldo。旧版通过 ZIP 更新后，若开始菜单仍显示 Kite，也可运行安装器刷新入口。
+- macOS 新安装请使用 `Foldo.app`。旧版原地更新保留 `Kite.app` 的位置，窗口与菜单显示 Foldo。应用标识保持不变。
+- 发布页中以 `Kite-v` 开头的两个 ZIP 供旧版更新器使用。若旧客户端无法检查更新，请从本页上方的 GitHub Releases 下载新版。
+- 命令行工具仍为 `kite-cli` 和 `kite-mcp`。已有源码仓库可以运行 `git remote set-url origin https://github.com/Nea541/Foldo.git` 更新远端地址。
 
 macOS 26 及更新版本使用 Liquid Glass 导航外壳。
 macOS 13 到 15 自动使用标准材质。
 
-## 为什么选择 Kite
+## 为什么选择 Foldo
 
 ### 分栏让你保留上下文
 
@@ -86,7 +96,7 @@ Windows 和 macOS 都提供符合系统习惯的窗口、菜单和快捷操作�
 
 ### 文件和操作放在一起
 
-Kite 支持复制、剪切、粘贴、重命名、新建、回收站和“拷贝到…”操作。
+Foldo 支持复制、剪切、粘贴、重命名、新建、回收站和“拷贝到…”操作。
 分栏视图支持批量选择。批量操作覆盖复制、剪切和删除。
 Windows 可与 Explorer 共享文件剪贴板。
 macOS 可与 Finder 共享文件剪贴板。
@@ -108,7 +118,7 @@ macOS 可与 Finder 共享文件剪贴板。
 - Windows 和 macOS 提供结构一致的设置窗口。
 - 设置中提供 Agent 配置页，支持添加、编辑、复制、删除、默认 Agent 和连接测试。
 - Agent 密钥只保存到 Windows 凭据管理器或 macOS 钥匙串，普通配置仅保存 `keychain://` 引用。
-- Windows 优先显示程序、快捷方式和关联应用的原图标。没有专属图标时，Kite 按文件类型显示简洁的分类图标。
+- Windows 优先显示程序、快捷方式和关联应用的原图标。没有专属图标时，Foldo 按文件类型显示简洁的分类图标。
 - 分栏监听目录变化，自动刷新新增、删除和重命名项目。
 - macOS 和 Windows 支持分栏排序方向切换。
 - 详细信息模式下，点击名称、日期、类型或大小表头排序，再次点击切换方向。
@@ -194,7 +204,7 @@ macOS 可与 Finder 共享文件剪贴板。
 - Agent 窗口显示模型、工作目录、固定上下文、权限摘要和连接状态。
 - 支持 ACP / JSON-RPC over stdio、流式回答、停止、重试、复制结果和长输出保护。
 - Agent 返回的结构化文件修改先进入只读 diff 审核；应用前重新校验文件哈希，外部修改后必须重新确认。
-- 可选恢复 Agent、工作目录、上下文、对话草稿和独立窗口大小；路径失效时给出可恢复提示，不阻塞 Kite 启动。
+- 可选恢复 Agent、工作目录、上下文、对话草稿和独立窗口大小；路径失效时给出可恢复提示，不阻塞 Foldo 启动。
 - Agent 诊断区显示配置路径、日志位置、连接测试结果和脱敏后的最近错误。
 - P0 默认只读；Agent 请求写入、命令执行或其他高风险操作时由用户显式确认。
 - 提供 UI 无关的 Core API；Windows Agent 面板、`kite-cli` 与 `kite-mcp` 都通过同一接口调用 Agent 业务能力。
@@ -302,10 +312,9 @@ macOS 默认文件查看器的行为随系统版本变化。
 
 ## 当前限制
 
-Kite 仍处于 `0.6.x` 活跃开发阶段。
+Foldo 仍处于 `0.6.x` 活跃开发阶段。
 
-- v0.6.99 的 capability release gate 仍被高级 Git、Agent session/settings/review、Mindmap provider 和 context-menu/tool catalog 业务债阻断；详见 [v0.6.99 release notes](docs/RELEASE_NOTES_v0.6.99.md)。
-- UI boundary 当前为 160 个 fingerprint / 191 次调用，其中 106 个 fingerprint / 116 次调用是 release-blocking business debt；Windows business-debt 为 0，剩余债务均在 macOS。
+- 尚有 7 项能力契约和 113 个 UI 业务调用指纹待迁移，自动稳定版发布仍受阻。详见[发布对齐检查与手动发布条件](docs/architecture/release-parity.md)。
 
 - Windows 提供 x64 构建，macOS 提供 Apple Silicon 构建。
 - Workbench 的 Windows 路径已通过自动化、交叉编译和 CI 构建；Windows 真机交互/截图与最终双平台发布签收仍按 #252 记录。macOS 已完成 P0 功能、文档生命周期、共享 Git 状态和真机验收。
@@ -322,17 +331,17 @@ Kite 仍处于 `0.6.x` 活跃开发阶段。
 - WPD/MTP 删除操作不会进入回收站。
 - Windows 禁止重命名或删除 WPD/MTP 设备根目录。
 - WPD/MTP 写入速度取决于设备和系统连接。
-- WPD/MTP 项目复制使用 Kite 内部剪贴板。
+- WPD/MTP 项目复制使用 Foldo 内部剪贴板。
 - Windows WPD/MTP 设备内递归搜索尚未支持。
 - macOS 便携设备必须挂载为可写卷。
 - 复制操作不支持符号链接。
 - 自定义布局提供列显示开关和三个列宽预设。拖动列顺序仍未实现。
-- Kite 不内置模型运行时，也不自动下载 Agent；用户需先安装并完成 Agent 原生认证。
-- Agent 命令继承的权限由外部进程和操作系统决定。Kite 不宣称能沙箱化任意 CLI 进程。
-- Agent 默认只读；Kite 会在权限请求阶段拒绝写入、命令和网络授权，且不会自动应用文件修改或执行 Agent 建议的 shell 命令。
-- `ConfirmWrites` 只开放 Profile 已声明的对应能力；`AgentManaged` 会明确说明 Kite 未强制限制，能力声明不构成沙箱。
-- Agent 会话保存在本机，恢复前会检查路径；缺失路径不会阻止 Kite 启动。
-- Kite 只会应用用户在 diff 审核中明确确认的文件修改；不会自动提交 Git 或执行 Agent 建议的命令。
+- Foldo 不内置模型运行时，也不自动下载 Agent；用户需先安装并完成 Agent 原生认证。
+- Agent 命令继承的权限由外部进程和操作系统决定。Foldo 不宣称能沙箱化任意 CLI 进程。
+- Agent 默认只读；Foldo 会在权限请求阶段拒绝写入、命令和网络授权，且不会自动应用文件修改或执行 Agent 建议的 shell 命令。
+- `ConfirmWrites` 只开放 Profile 已声明的对应能力；`AgentManaged` 会明确说明 Foldo 未强制限制，能力声明不构成沙箱。
+- Agent 会话保存在本机，恢复前会检查路径；缺失路径不会阻止 Foldo 启动。
+- Foldo 只会应用用户在 diff 审核中明确确认的文件修改；不会自动提交 Git 或执行 Agent 建议的命令。
 - 本期不做多 Agent 并行对比、云同步或团队共享 Agent 配置。
 
 ## 后续方向
@@ -346,19 +355,24 @@ Kite 仍处于 `0.6.x` 活跃开发阶段。
 
 ## 安装与更新
 
-打开 `Kite > 检查更新…`，或在“Kite 设置”的“更新”页中执行同一操作。
+打开 `Foldo > 检查更新…`，或在“Foldo 设置”的“更新”页中执行同一操作。
 自动更新开启时，客户端会在启动后及每小时计划检查，并按“跟随当前 / 稳定版 / 预览版”通道自动下载；关闭后只响应手动检查。
 “设置 > 更新”支持配置更新专用下载路线：`https://` 镜像前缀或 `host:port` HTTP 代理；路线失败会自动回退 GitHub 直连，并在界面显示回退原因。
 Windows 在按流量计费网络上暂停自动下载并保留手动下载；自动下载失败会按 1 分钟、10 分钟、1 小时渐进重试，最多 4 次。
 检查结果显示在原有“更新”页中，不再额外弹出更新窗口。
 “更新”页显示版本信息、下载路线状态、功能摘要、发布说明、下载按钮和下载进度，并隐藏验证、构建和安装等内部发布内容。
-Windows 优先下载 `Kite-Setup.exe` 并校验 SHA-256。选择“退出并安装”后，Kite 会退出并打开安装向导。安装完成后可从开始菜单启动新版。
+Windows 优先下载 `Foldo-Setup.exe` 并校验 SHA-256。选择“退出并安装”后，Foldo 会退出并打开安装向导。安装完成后可从开始菜单启动新版。
 从便携版执行此操作会安装到当前用户目录，原便携版文件保留。旧版发布中没有安装包时仍可使用 ZIP 原地更新。安装包校验失败会停止更新。
 
 Windows 更新诊断日志位于 `%LOCALAPPDATA%\Kite\updates\update.log`。
 macOS 更新诊断日志位于 `~/Library/Application Support/Kite/updates/update.log`。
 
 ## 从源码构建
+
+```bash
+git clone https://github.com/Nea541/Foldo.git
+cd Foldo
+```
 
 ### Windows
 
@@ -382,9 +396,10 @@ cargo run --features windows-ui -- "C:\Work\Project"
 
 输出：
 
-- `dist\Kite-Setup.exe`
-- `dist\Kite.exe`
-- `dist\Kite-v<version>-windows-x64.zip`
+- `dist\Foldo-Setup.exe`
+- `dist\Foldo.exe`
+- `dist\Foldo-v<version>-windows-x64.zip`
+- `dist\Kite-v<version>-windows-x64.zip`（旧版兼容）
 - `dist\SHA256SUMS.txt`
 
 在 macOS 上做 GPUI 界面本地预览（不依赖 Windows 虚拟机）：
@@ -403,7 +418,7 @@ cargo run --locked --features gpui-preview --bin kite-explorer
 bash apps/macos/build.sh
 ```
 
-输出：`apps/macos/build/Kite.app`
+开发构建输出在 `apps/macos/build/Kite.app`。运行 `bash apps/macos/package-release.sh` 生成包含 `Foldo.app` 的发布包和旧版兼容包。
 
 ### 验证
 
@@ -503,9 +518,9 @@ Rust domain modules
 5. UI 改动附带清晰的验证结果；UI 截图不能替代能力契约测试。
 6. UI-only 例外需说明为何不拥有业务规则和独立验收方式。
 
-[提交 Issue](https://github.com/wyz541/kite/issues) · [查看 Pull Requests](https://github.com/wyz541/kite/pulls)
+[提交 Issue](https://github.com/Nea541/Foldo/issues) · [查看 Pull Requests](https://github.com/Nea541/Foldo/pulls)
 
 ## 许可证
 
-Kite 使用 MIT License。
+Foldo 使用 MIT License。
 见 [LICENSE](LICENSE)。

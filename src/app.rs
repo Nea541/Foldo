@@ -2614,7 +2614,7 @@ impl KiteApp {
                 MenuItem::separator(),
                 MenuItem::action("显示或隐藏路径栏", TogglePathBar),
             ]),
-            Menu::new("Kite").items([
+            Menu::new("Foldo").items([
                 MenuItem::action("设置…", OpenSettings),
                 MenuItem::action("工作区编辑器…", OpenWorkspaceEditor),
                 MenuItem::separator(),
@@ -4140,7 +4140,7 @@ impl KiteApp {
                 .map(Path::to_path_buf)
                 .unwrap_or_else(|| self.current_dir.clone())
         };
-        let title = format!("Kite 工作区 — {}", root.display());
+        let title = format!("Foldo 工作区 — {}", root.display());
         let options = WindowOptions {
             titlebar: Some(TitlebarOptions {
                 title: Some(title.into()),
@@ -4742,8 +4742,8 @@ impl KiteApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let message = "将 Kite 设为默认资源管理器？";
-        let detail = "Kite 将接管文件夹打开命令。\nKite 将创建开始菜单入口。\nWindows 桌面、任务栏和系统文件对话框仍由 Windows 管理。";
+        let message = "将 Foldo 设为默认资源管理器？";
+        let detail = "Foldo 将接管文件夹打开命令。\nFoldo 将创建开始菜单入口。\nWindows 桌面、任务栏和系统文件对话框仍由 Windows 管理。";
         let answers = [PromptButton::ok("设为默认"), PromptButton::cancel("取消")];
         let answer = window.prompt(PromptLevel::Warning, message, Some(detail), &answers, cx);
         cx.spawn_in(window, async move |this, cx| {
@@ -4782,7 +4782,7 @@ impl KiteApp {
         cx: &mut Context<Self>,
     ) {
         let message = "恢复之前的文件夹打开方式？";
-        let detail = "Kite 将恢复最近保存的文件夹打开命令。";
+        let detail = "Foldo 将恢复最近保存的文件夹打开命令。";
         let answers = [PromptButton::ok("恢复"), PromptButton::cancel("取消")];
         let answer = window.prompt(PromptLevel::Warning, message, Some(detail), &answers, cx);
         cx.spawn_in(window, async move |this, cx| {
@@ -5116,7 +5116,7 @@ impl KiteApp {
         if matches!(tool, VcsTool::Git) {
             let options = WindowOptions {
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Kite — Git 提交".into()),
+                    title: Some("Foldo — Git 提交".into()),
                     ..Default::default()
                 }),
                 window_bounds: Some(WindowBounds::centered(size(px(980.), px(720.)), cx)),
@@ -5625,7 +5625,7 @@ impl KiteApp {
             .any(|path| shell_fs::is_shell_namespace_path(path))
         {
             self.error = None;
-            self.notice = Some("移动设备项目只在 Kite 内部剪贴板中保留".into());
+            self.notice = Some("移动设备项目只在 Foldo 内部剪贴板中保留".into());
             *self.clipboard.borrow_mut() = Some(FileClipboard {
                 paths: paths.clone(),
                 mode,
@@ -5638,7 +5638,7 @@ impl KiteApp {
         *self.clipboard.borrow_mut() = Some(FileClipboard { paths, mode });
         self.sync_clipboard_state(cx);
         self.error = system_error
-            .map(|error| format!("系统文件剪贴板不可用，复制仅在 Kite 内有效：{error}").into());
+            .map(|error| format!("系统文件剪贴板不可用，复制仅在 Foldo 内有效：{error}").into());
         self.notice = Some(if mode == ClipboardMode::Cut {
             format!("已剪切 {path_count} 项").into()
         } else {
@@ -12087,7 +12087,7 @@ impl KiteApp {
             );
         self.git_dialog_shell(
             "克隆 Git 仓库",
-            "克隆在后台进行，可随时取消。完成后 Kite 会打开目标目录。",
+            "克隆在后台进行，可随时取消。完成后 Foldo 会打开目标目录。",
             body.into_any_element(),
             cx,
         )

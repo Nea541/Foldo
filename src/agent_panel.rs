@@ -2288,7 +2288,7 @@ impl AgentPanel {
                         );
                     }
                     menu.separator()
-                        .label("由当前 Harness 与 Kite 安全策略共同决定")
+                        .label("由当前 Harness 与 Foldo 安全策略共同决定")
                 }),
             tooltip,
         )

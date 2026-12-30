@@ -1277,7 +1277,7 @@ impl SettingsWindow {
                 self.row(
                     "general-restore-session",
                     "恢复上次会话",
-                    Some("重新打开 Kite 时恢复页签和目录。"),
+                    Some("重新打开 Foldo 时恢复页签和目录。"),
                     Switch::new("restore-session")
                         .checked(self.preferences.restore_session)
                         .small()
@@ -1306,7 +1306,7 @@ impl SettingsWindow {
                     cx,
                 ),
             ],
-            Some("关闭会话恢复后，Kite 下次启动时打开默认文件夹。定时获取默认关闭。"),
+            Some("关闭会话恢复后，Foldo 下次启动时打开默认文件夹。定时获取默认关闭。"),
             cx,
         )
     }
@@ -1318,10 +1318,10 @@ impl SettingsWindow {
             .child(self.section(
                 "主题",
                 vec![self.selector_row("appearance-theme", "外观模式", selector, cx)],
-                Some("跟随系统会随系统外观自动切换；所有 Kite 窗口会立即应用相同外观。"),
+                Some("跟随系统会随系统外观自动切换；所有 Foldo 窗口会立即应用相同外观。"),
                 cx,
             ))
-            .child(self.settings_info_box("外观设置会立即保存，无需重启 Kite。", cx))
+            .child(self.settings_info_box("外观设置会立即保存，无需重启 Foldo。", cx))
             .into_any_element()
     }
 
@@ -1596,7 +1596,7 @@ impl SettingsWindow {
                             .text_sm()
                             .line_height(relative(1.4))
                             .text_color(cx.theme().muted_foreground)
-                            .child("添加一个 ACP / JSON-RPC stdio Agent。ACP HTTP 和通用 CLI 可从上方按钮进入仅测试模式；Kite 不会扫描或导入其他工具的配置。"),
+                            .child("添加一个 ACP / JSON-RPC stdio Agent。ACP HTTP 和通用 CLI 可从上方按钮进入仅测试模式；Foldo 不会扫描或导入其他工具的配置。"),
                     )
                     .child(
                         h_flex()
@@ -2692,7 +2692,7 @@ impl SettingsWindow {
             self.row(
                 "agent-capability-write",
                 "写入文件",
-                Some("参与受管权限请求过滤；不代表 Kite 可以沙箱化任意 Agent。"),
+                Some("参与受管权限请求过滤；不代表 Foldo 可以沙箱化任意 Agent。"),
                 Switch::new("agent-cap-write")
                     .checked(editor.capabilities.write_files)
                     .small()
@@ -2710,7 +2710,7 @@ impl SettingsWindow {
             self.row(
                 "agent-capability-commands",
                 "执行命令",
-                Some("参与受管权限请求过滤；Kite 不会自动执行 Agent 的建议命令。"),
+                Some("参与受管权限请求过滤；Foldo 不会自动执行 Agent 的建议命令。"),
                 Switch::new("agent-cap-commands")
                     .checked(editor.capabilities.execute_commands)
                     .small()
@@ -2728,7 +2728,7 @@ impl SettingsWindow {
             self.row(
                 "agent-capability-network",
                 "网络访问",
-                Some("参与受管网络授权过滤；Kite 不做强制网络隔离。"),
+                Some("参与受管网络授权过滤；Foldo 不做强制网络隔离。"),
                 Switch::new("agent-cap-network")
                     .checked(editor.capabilities.network)
                     .small()
@@ -2989,7 +2989,7 @@ impl SettingsWindow {
                 vec![
                     self.row(
                         "file-default",
-                        "使用 Kite 打开文件夹",
+                        "使用 Foldo 打开文件夹",
                         Some("写入当前用户的文件夹打开命令。"),
                         set_default,
                         cx,
@@ -2998,7 +2998,7 @@ impl SettingsWindow {
                     self.row(
                         "file-restore",
                         "恢复之前的打开方式",
-                        Some("恢复 Kite 保存的命令。"),
+                        Some("恢复 Foldo 保存的命令。"),
                         restore_default,
                         cx,
                     ),
@@ -3012,7 +3012,7 @@ impl SettingsWindow {
                 vec![self.row(
                     "file-shortcut",
                     "开始菜单快捷方式",
-                    Some("创建当前用户的 Kite 入口。"),
+                    Some("创建当前用户的 Foldo 入口。"),
                     shortcut,
                     cx,
                 )],
@@ -3414,14 +3414,14 @@ impl SettingsWindow {
         };
         let (message, detail, action) = if self.update_state.uses_setup {
             (
-                format!("退出 Kite 并打开 {version} 安装向导？"),
-                "请先保存工作。安装向导会更新当前用户的 Kite 和开始菜单快捷方式。便携版文件将保留在原处。",
+                format!("退出 Foldo 并打开 {version} 安装向导？"),
+                "请先保存工作。安装向导会更新当前用户的 Foldo 和开始菜单快捷方式。便携版文件将保留在原处。",
                 "退出并安装",
             )
         } else {
             (
-                format!("安装 Kite {version} 并重启？"),
-                "Kite 将退出，平台安装助手会替换应用并在完成后重新启动。请先保存未保存的文档。",
+                format!("安装 Foldo {version} 并重启？"),
+                "Foldo 将退出，平台安装助手会替换应用并在完成后重新启动。请先保存未保存的文档。",
                 "安装并重启",
             )
         };
@@ -3459,7 +3459,7 @@ impl SettingsWindow {
                     .child(
                         v_flex()
                             .gap_1()
-                            .child(div().text_3xl().font_semibold().child("Kite"))
+                            .child(div().text_3xl().font_semibold().child("Foldo"))
                             .child(
                                 div()
                                     .text_sm()
@@ -3480,21 +3480,21 @@ impl SettingsWindow {
                     self.info_row(
                         "about-navigation",
                         "导航先于保管",
-                        "Kite 把文件系统显示为可牵引的层级路径。",
+                        "Foldo 把文件系统显示为可牵引的层级路径。",
                         cx,
                     ),
                     self.separator(cx),
                     self.info_row(
                         "about-system-integration",
                         "系统集成",
-                        "Kite 支持文件剪贴板、回收站和系统右键菜单。",
+                        "Foldo 支持文件剪贴板、回收站和系统右键菜单。",
                         cx,
                     ),
                     self.separator(cx),
                     self.info_row(
                         "about-local",
                         "本地优先",
-                        "Kite 不上传文件内容，也不收集浏览记录。",
+                        "Foldo 不上传文件内容，也不收集浏览记录。",
                         cx,
                     ),
                 ],
@@ -3596,9 +3596,9 @@ impl SettingsWindow {
                     .min_w_0()
                     .gap_1()
                     .child(div().text_sm().font_medium().child(if ready {
-                        format!("Kite {version} 已准备好，可安装更新")
+                        format!("Foldo {version} 已准备好，可安装更新")
                     } else {
-                        format!("Kite {version} 可用")
+                        format!("Foldo {version} 可用")
                     }))
                     .child(
                         div()
@@ -3645,7 +3645,7 @@ impl SettingsWindow {
             .update_state
             .status
             .clone()
-            .unwrap_or_else(|| "正在下载 Kite 更新…".into());
+            .unwrap_or_else(|| "正在下载 Foldo 更新…".into());
         v_flex()
             .id("updates-progress")
             .w_full()
@@ -3666,7 +3666,7 @@ impl SettingsWindow {
                                 .when(progress.fraction().is_none(), |this| this.loading(true))
                                 .color(cx.theme().primary)
                                 .with_size(Size::Small)
-                                .accessibility_label("Kite 更新操作进度"),
+                                .accessibility_label("Foldo 更新操作进度"),
                         ),
                     )
                     .child(cancel),
@@ -3977,7 +3977,7 @@ fn open_settings_window_at(
 ) -> Result<(), String> {
     let mut options = TitleBar::window_options();
     options.titlebar = Some(TitlebarOptions {
-        title: Some("Kite 设置".into()),
+        title: Some("Foldo 设置".into()),
         ..TitleBar::title_bar_options()
     });
     options.window_bounds = Some(WindowBounds::centered(size(px(960.), px(650.)), cx));

@@ -1,8 +1,8 @@
 # Mindmap XMind core
 
 - 状态：Core P0/Slice 0–1 已验证；macOS/Windows 原生交互验收仍待完成
-- Feature issue：https://github.com/wyz541/Kite/issues/186
-- 设计讨论：https://github.com/wyz541/Kite/discussions/185
+- Feature issue：https://github.com/Nea541/Foldo/issues/186
+- 设计讨论：https://github.com/Nea541/Foldo/discussions/185
 
 ## 目标
 

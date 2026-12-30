@@ -517,8 +517,8 @@ pub(crate) fn open_mindmap_window(path: PathBuf, cx: &mut App) -> Result<(), Str
 
     let title = path
         .file_name()
-        .map(|name| format!("Kite Mindmap · {}", name.to_string_lossy()))
-        .unwrap_or_else(|| "Kite Mindmap".to_string());
+        .map(|name| format!("Foldo Mindmap · {}", name.to_string_lossy()))
+        .unwrap_or_else(|| "Foldo Mindmap".to_string());
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(title.into()),
@@ -3111,7 +3111,7 @@ impl MindmapWindow {
     }
 
     fn handle_operation_error(&mut self, message: String) {
-        if message.contains("外部") || message.contains("已在 Kite 外") {
+        if message.contains("外部") || message.contains("已在 Foldo 外") {
             if let Some(session) = self.session.as_mut() {
                 session.state.external_changed = true;
             }
@@ -3135,7 +3135,7 @@ impl MindmapWindow {
                 }
                 if self.has_external_change() {
                     self.error = Some(
-                        "文件已在 Kite 外被修改。重新载入会丢弃当前未保存改动；另存为会保留当前内容。"
+                        "文件已在 Foldo 外被修改。重新载入会丢弃当前未保存改动；另存为会保留当前内容。"
                             .into(),
                     );
                     self.status = "检测到外部修改".into();
@@ -3764,7 +3764,7 @@ impl MindmapWindow {
                     .ghost()
                     .compact()
                     .label("校验")
-                    .tooltip("检查文件是否在 Kite 外被修改")
+                    .tooltip("检查文件是否在 Foldo 外被修改")
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, _, cx| this.check_external_change(cx)),
                     ),
@@ -3804,7 +3804,7 @@ impl MindmapWindow {
             .child(div().flex_1().text_xs().child(if self.has_pending_recovery() {
                 "发现上次会话的恢复日志。恢复后可继续编辑，丢弃会删除恢复日志。"
             } else {
-                "源文件已在 Kite 外被修改。重新载入会丢弃当前内存改动，另存为会保留当前内容。"
+                "源文件已在 Foldo 外被修改。重新载入会丢弃当前内存改动，另存为会保留当前内容。"
             }))
             .when(self.has_pending_recovery(), |this| {
                 this.child(
@@ -4046,7 +4046,7 @@ impl MindmapWindow {
                         .text_xs()
                         .text_color(cx.theme().warning)
                         .child(format!(
-                            "保留 {} 个未知/非对象 marker；Kite 不会改写其内容",
+                            "保留 {} 个未知/非对象 marker；Foldo 不会改写其内容",
                             self.markers.opaque_count
                         )),
                 )
@@ -6708,7 +6708,7 @@ fn font_controls(view: &mut MindmapWindow, cx: &mut Context<MindmapWindow>) -> A
             div()
                 .text_xs()
                 .text_color(cx.theme().muted_foreground)
-                .child("行高/字距为 Kite UI 实验能力；XMind 27.1 静态资源未确认视觉支持。"),
+                .child("行高/字距为 Foldo UI 实验能力；XMind 27.1 静态资源未确认视觉支持。"),
         )
         .into_any_element()
 }
@@ -7267,8 +7267,8 @@ fn attachment_temp_directory() -> PathBuf {
 }
 fn window_title_for_path(path: &Path) -> String {
     path.file_name()
-        .map(|name| format!("Kite Mindmap · {}", name.to_string_lossy()))
-        .unwrap_or_else(|| "Kite Mindmap".to_string())
+        .map(|name| format!("Foldo Mindmap · {}", name.to_string_lossy()))
+        .unwrap_or_else(|| "Foldo Mindmap".to_string())
 }
 
 #[cfg(test)]

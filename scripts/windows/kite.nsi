@@ -6,13 +6,13 @@ SetCompressor /SOLID lzma
 
 !define APP_PATH "Software\Microsoft\Windows\CurrentVersion\App Paths\Kite.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Kite"
-Name "Kite"
+Name "Foldo"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\Kite"
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "Kite"
-VIAddVersionKey "CompanyName" "Kite contributors"
-VIAddVersionKey "FileDescription" "Kite Setup"
+VIAddVersionKey "ProductName" "Foldo"
+VIAddVersionKey "CompanyName" "Foldo contributors"
+VIAddVersionKey "FileDescription" "Foldo Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright (c) Kite contributors"
 
@@ -29,7 +29,7 @@ VIAddVersionKey "LegalCopyright" "Copyright (c) Kite contributors"
 
 Function .onInit
     ${IfNot} ${RunningX64}
-        MessageBox MB_ICONSTOP|MB_OK "Kite requires 64-bit Windows." /SD IDOK
+        MessageBox MB_ICONSTOP|MB_OK "Foldo requires 64-bit Windows." /SD IDOK
         Abort
     ${EndIf}
 FunctionEnd
@@ -40,7 +40,7 @@ FunctionEnd
         ClearErrors
         FileOpen $0 "$INSTDIR\${FileName}" a
         ${If} ${Errors}
-            MessageBox MB_ICONSTOP|MB_OK "Close Kite and Kensaku before continuing." /SD IDOK
+            MessageBox MB_ICONSTOP|MB_OK "Close Foldo and Kensaku before continuing." /SD IDOK
             Abort
         ${EndIf}
         FileClose $0
@@ -53,13 +53,14 @@ FunctionEnd
     !insertmacro CheckAvailable "kensaku-daemon.exe"
 !macroend
 
-Section "Kite"
+Section "Foldo"
     SetShellVarContext current
     SetRegView 64
     !insertmacro CheckExecutables
     ClearErrors
     SetOutPath "$INSTDIR"
-    File "${STAGING}\Kite.exe"
+    ; Keep existing shell commands, pins and application paths valid.
+    File "/oname=Kite.exe" "${STAGING}\Foldo.exe"
 !ifndef SKIP_KENSAKU
     File "${STAGING}\kensaku-cli.exe"
     File "${STAGING}\kensaku-daemon.exe"
@@ -72,10 +73,13 @@ Section "Kite"
     File "${STAGING}\icons\kite-icon-master.png"
 
     SetOutPath "$INSTDIR"
+    ReadRegStr $0 HKCU "${APP_PATH}" ""
+    ReadRegStr $1 HKCU "${UNINSTALL_KEY}" "InstallLocation"
+    ClearErrors
     WriteUninstaller "$INSTDIR\Uninstall.exe"
-    WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Kite"
+    WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Foldo"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
-    WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "Kite contributors"
+    WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "Foldo contributors"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\Kite.exe"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -85,9 +89,14 @@ Section "Kite"
     ; Match explorer_integration::register_start_menu_shortcut.
     WriteRegStr HKCU "${APP_PATH}" "" "$INSTDIR\Kite.exe"
     WriteRegStr HKCU "${APP_PATH}" "Path" "$INSTDIR"
-    CreateShortcut "$SMPROGRAMS\Kite.lnk" "$INSTDIR\Kite.exe" "" "$INSTDIR\Kite.exe" 0
+    CreateShortcut "$SMPROGRAMS\Foldo.lnk" "$INSTDIR\Kite.exe" "" "$INSTDIR\Kite.exe" 0
     IfErrors 0 +2
-        Abort "Failed to register Kite in the Start menu."
+        Abort "Failed to register Foldo in the Start menu."
+    ; Only retire a previous per-user Kite installation's Start menu entry.
+    ${If} $0 == "$INSTDIR\Kite.exe"
+    ${AndIf} $1 == "$INSTDIR"
+        Delete "$SMPROGRAMS\Kite.lnk"
+    ${EndIf}
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -100,7 +109,7 @@ Section "Uninstall"
     Delete "$INSTDIR\kensaku-cli.exe"
     Delete "$INSTDIR\kensaku-daemon.exe"
     IfErrors 0 +2
-        Abort "Close Kite and Kensaku before uninstalling."
+        Abort "Close Foldo and Kensaku before uninstalling."
 
     ; A portable copy can take over both registrations from its settings.
     ReadRegStr $0 HKCU "${APP_PATH}" ""
@@ -108,7 +117,7 @@ Section "Uninstall"
     ReadRegStr $1 HKCU "${UNINSTALL_KEY}" "InstallLocation"
     ${If} $1 != ""
     ${AndIf} $0 == "$1\Kite.exe"
-        Delete "$SMPROGRAMS\Kite.lnk"
+        Delete "$SMPROGRAMS\Foldo.lnk"
         DeleteRegKey HKCU "${APP_PATH}"
         System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
     ${EndIf}

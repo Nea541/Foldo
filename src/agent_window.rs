@@ -44,7 +44,7 @@ impl Render for AgentWindow {
                     .items_center()
                     .gap_2()
                     .pb_2()
-                    .child(div().text_sm().font_semibold().child("Kite Agent"))
+                    .child(div().text_sm().font_semibold().child("Foldo Agent"))
                     .child(
                         div()
                             .text_xs()
@@ -75,7 +75,7 @@ pub(crate) fn open_agent_window(
     let (width, height) = window_size;
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("Kite Agent".into()),
+            title: Some("Foldo Agent".into()),
             ..Default::default()
         }),
         window_bounds: Some(WindowBounds::centered(

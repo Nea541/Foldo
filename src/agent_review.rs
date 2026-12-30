@@ -43,10 +43,10 @@ impl AgentTransport {
     pub fn boundary_notice(self) -> &'static str {
         match self {
             Self::Acp => {
-                "Kite 会在写入前展示完整 diff，并在文件发生外部修改时要求重新审核；拒绝的权限请求会返回给 Agent。"
+                "Foldo 会在写入前展示完整 diff，并在文件发生外部修改时要求重新审核；拒绝的权限请求会返回给 Agent。"
             }
             Self::Cli => {
-                "该 Agent 以普通 CLI 运行，权限由 Agent 自身管理。Kite 只能保护由 Kite 执行的写入，不能宣称该进程已被强制只读或沙箱化。"
+                "该 Agent 以普通 CLI 运行，权限由 Agent 自身管理。Foldo 只能保护由 Foldo 执行的写入，不能宣称该进程已被强制只读或沙箱化。"
             }
         }
     }

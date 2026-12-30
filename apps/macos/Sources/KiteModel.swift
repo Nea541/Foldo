@@ -3802,8 +3802,8 @@ final class KiteModel: ObservableObject {
         guard confirmFileViewerChange(
             title: canSetFolderHandler ? "设为默认文件夹打开方式？" : "设为默认文件查看器？",
             message: canSetFolderHandler
-                ? "Kite 将成为文件夹的默认应用。"
-                : "Kite 将处理“在 Finder 中显示”请求。",
+                ? "Foldo 将成为文件夹的默认应用。"
+                : "Foldo 将处理“在 Finder 中显示”请求。",
             detail: canSetFolderHandler
                 ? "Finder 仍将作为系统外壳。"
                 : "macOS 26 及更高版本保留 Finder 为默认文件夹应用。",
@@ -3829,7 +3829,7 @@ final class KiteModel: ObservableObject {
                 ? "Finder 将重新成为文件夹的默认应用。"
                 : "Finder 将处理“在 Finder 中显示”请求。",
             detail: canSetFolderHandler
-                ? "Kite 的其他文件和目录保持不变。"
+                ? "Foldo 的其他文件和目录保持不变。"
                 : "文件夹双击仍由 Finder 处理。",
             action: "恢复"
         ) else {
@@ -3856,8 +3856,8 @@ final class KiteModel: ObservableObject {
         if updateReadyForInstall {
             if manual, let version = pendingUpdate?.latestVersion {
                 updateStatusMessage = preferences.autoUpdate
-                    ? "Kite \(version) 已下载并完成校验，将在退出或空闲时自动安装"
-                    : "Kite \(version) 已准备好，可安装并重启"
+                    ? "Foldo \(version) 已下载并完成校验，将在退出或空闲时自动安装"
+                    : "Foldo \(version) 已准备好，可安装并重启"
             }
             return
         }
@@ -3868,7 +3868,7 @@ final class KiteModel: ObservableObject {
             updateInProgress = true
             updateCancelRequested = false
             activeUpdateOperationID = nil
-            updateStatusMessage = "正在检查 Kite 更新…"
+            updateStatusMessage = "正在检查 Foldo 更新…"
             updateDownload = nil
             updateLatestVersion = nil
             updateReleaseNotes = nil
@@ -3908,14 +3908,14 @@ final class KiteModel: ObservableObject {
         switch checked {
         case .failure(let error):
             if manual {
-                updateStatusMessage = "Kite 更新检查失败"
+                updateStatusMessage = "Foldo 更新检查失败"
                 errorMessage = Self.friendlyUpdateError(error)
             }
         case .success(let update):
             updateRouteUsed = update.routeUsed
             guard update.updateAvailable else {
                 if manual {
-                    updateStatusMessage = "Kite \(update.currentVersion) 已是最新版本"
+                    updateStatusMessage = "Foldo \(update.currentVersion) 已是最新版本"
                 }
                 return
             }
@@ -3928,12 +3928,12 @@ final class KiteModel: ObservableObject {
             automaticUpdateDownloadRetryTask = nil
             automaticUpdateDownloadFailures = 0
             if !update.installSupported {
-                updateStatusMessage = "发现 Kite \(update.latestVersion)，当前构建不可自动安装"
+                updateStatusMessage = "发现 Foldo \(update.latestVersion)，当前构建不可自动安装"
             } else if preferences.autoUpdate {
-                updateStatusMessage = "正在后台下载 Kite \(update.latestVersion)…"
+                updateStatusMessage = "正在后台下载 Foldo \(update.latestVersion)…"
                 await downloadAvailableUpdate(automatic: true)
             } else {
-                updateStatusMessage = "发现 Kite \(update.latestVersion) 新版本，可在设置中下载更新"
+                updateStatusMessage = "发现 Foldo \(update.latestVersion) 新版本，可在设置中下载更新"
             }
         }
     }
@@ -3943,7 +3943,7 @@ final class KiteModel: ObservableObject {
             return
         }
         guard update.installSupported else {
-            errorMessage = "当前 Kite 构建不支持自动安装更新。"
+            errorMessage = "当前 Foldo 构建不支持自动安装更新。"
             return
         }
         if updateReadyForInstall, preparedUpdateArtifactPath != nil {
@@ -3969,15 +3969,15 @@ final class KiteModel: ObservableObject {
               let update = pendingUpdate,
               let artifact = update.artifact else { return }
         guard update.installSupported else {
-            errorMessage = "当前 Kite 构建不支持自动安装更新。"
+            errorMessage = "当前 Foldo 构建不支持自动安装更新。"
             return
         }
         updateInProgress = true
         updateCancelRequested = false
         activeUpdateOperationID = nil
         updateStatusMessage = automatic
-            ? "正在后台下载 Kite \(update.latestVersion)…"
-            : "正在下载 Kite \(update.latestVersion)…"
+            ? "正在后台下载 Foldo \(update.latestVersion)…"
+            : "正在下载 Foldo \(update.latestVersion)…"
         updateDownload = UpdateDownloadState(downloadedBytes: 0, totalBytes: artifact.size)
         errorMessage = nil
         defer {
@@ -3997,7 +3997,7 @@ final class KiteModel: ObservableObject {
             download = try await awaitUpdaterTerminal(
                 download,
                 version: update.latestVersion,
-                runningMessage: "正在下载 Kite \(update.latestVersion)…"
+                runningMessage: "正在下载 Foldo \(update.latestVersion)…"
             )
             if let route = KiteUpdaterRouteStatus(value: download.result?["route_used"]) {
                 updateRouteUsed = route
@@ -4008,14 +4008,14 @@ final class KiteModel: ObservableObject {
                 )
             }
 
-            updateStatusMessage = "正在校验 Kite \(update.latestVersion)…"
+            updateStatusMessage = "正在校验 Foldo \(update.latestVersion)…"
             var verify = try await Task.detached(priority: priority) {
                 try capability.updaterVerify(artifactPath: artifactPath, artifact: artifact)
             }.value
             verify = try await awaitUpdaterTerminal(
                 verify,
                 version: update.latestVersion,
-                runningMessage: "正在校验 Kite \(update.latestVersion)…"
+                runningMessage: "正在校验 Foldo \(update.latestVersion)…"
             )
             guard verify.state == "succeeded" else {
                 throw KiteCapabilityClientError.operationFailed(
@@ -4029,33 +4029,33 @@ final class KiteModel: ObservableObject {
             automaticUpdateDownloadRetryTask = nil
             automaticUpdateDownloadFailures = 0
             if automatic && preferences.autoUpdate {
-                updateStatusMessage = "Kite \(update.latestVersion) 已下载并完成校验，将在退出或空闲时自动安装"
+                updateStatusMessage = "Foldo \(update.latestVersion) 已下载并完成校验，将在退出或空闲时自动安装"
                 scheduleAutomaticUpdateInstallIfReady()
             } else {
-                updateStatusMessage = "Kite \(update.latestVersion) 已下载并完成校验，重启以更新"
+                updateStatusMessage = "Foldo \(update.latestVersion) 已下载并完成校验，重启以更新"
             }
         } catch {
             updateReadyForInstall = false
             preparedUpdateArtifactPath = nil
             if updateCancelRequested || error is CancellationError {
                 automaticUpdateDownloadFailures = 0
-                updateStatusMessage = "已取消下载 Kite \(update.latestVersion)"
+                updateStatusMessage = "已取消下载 Foldo \(update.latestVersion)"
                 errorMessage = nil
             } else if automatic, preferences.autoUpdate {
                 automaticUpdateDownloadFailures += 1
                 if let delay = Self.automaticUpdateDownloadRetryDelay(
                     failedAttempts: automaticUpdateDownloadFailures
                 ) {
-                    updateStatusMessage = "Kite 更新下载失败，将在 \(Self.formatAutomaticUpdateDelay(delay)) 后自动重试（\(automaticUpdateDownloadFailures)/\(Self.automaticUpdateDownloadMaxTries)）…"
+                    updateStatusMessage = "Foldo 更新下载失败，将在 \(Self.formatAutomaticUpdateDelay(delay)) 后自动重试（\(automaticUpdateDownloadFailures)/\(Self.automaticUpdateDownloadMaxTries)）…"
                     errorMessage = nil
                     scheduleAutomaticUpdateDownloadRetry(after: delay)
                 } else {
                     automaticUpdateDownloadFailures = 0
-                    updateStatusMessage = "Kite 更新下载多次失败，可在设置中重试"
+                    updateStatusMessage = "Foldo 更新下载多次失败，可在设置中重试"
                     errorMessage = Self.friendlyUpdateError(error)
                 }
             } else {
-                updateStatusMessage = "Kite 更新下载失败，可在设置中重试"
+                updateStatusMessage = "Foldo 更新下载失败，可在设置中重试"
                 errorMessage = Self.friendlyUpdateError(error)
             }
         }
@@ -4080,7 +4080,7 @@ final class KiteModel: ObservableObject {
         if message.contains("updater_release_invalid")
             || message.contains("updater_checksum_invalid")
             || message.contains("updater_checksum_missing") {
-            return "Kite 更新服务返回了无法识别的数据，请稍后重试。"
+            return "Foldo 更新服务返回了无法识别的数据，请稍后重试。"
         }
         return message
     }
@@ -4122,16 +4122,16 @@ final class KiteModel: ObservableObject {
               preparedUpdateArtifactPath != nil else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "安装 Kite \(update.latestVersion)？"
+        alert.messageText = "安装 Foldo \(update.latestVersion)？"
         alert.informativeText = """
         当前版本：\(update.currentVersion)
         目标版本：\(update.latestVersion)
-        安装会退出 Kite，并在完成后重新启动。
+        安装会退出 Foldo，并在完成后重新启动。
         """
         alert.addButton(withTitle: "安装并重启")
         alert.addButton(withTitle: "取消")
         guard alert.runModal() == .alertFirstButtonReturn else {
-            updateStatusMessage = "已取消安装 Kite \(update.latestVersion)"
+            updateStatusMessage = "已取消安装 Foldo \(update.latestVersion)"
             return
         }
         manualUpdateInstallRequested = true
@@ -4217,7 +4217,7 @@ final class KiteModel: ObservableObject {
         updateInProgress = true
         updateCancelRequested = false
         activeUpdateOperationID = nil
-        updateStatusMessage = "正在准备安装 Kite \(update.latestVersion)…"
+        updateStatusMessage = "正在准备安装 Foldo \(update.latestVersion)…"
         errorMessage = nil
         defer {
             updateInProgress = false
@@ -4238,7 +4238,7 @@ final class KiteModel: ObservableObject {
             install = try await awaitUpdaterTerminal(
                 install,
                 version: update.latestVersion,
-                runningMessage: "正在安装 Kite \(update.latestVersion)…"
+                runningMessage: "正在安装 Foldo \(update.latestVersion)…"
             )
             guard ["handed_off", "succeeded"].contains(install.state) else {
                 throw KiteCapabilityClientError.operationFailed(
@@ -4246,10 +4246,10 @@ final class KiteModel: ObservableObject {
                 )
             }
             updateInstallHandedOff = true
-            updateStatusMessage = "安装助手已接管，Kite 即将退出…"
+            updateStatusMessage = "安装助手已接管，Foldo 即将退出…"
             return true
         } catch {
-            updateStatusMessage = "Kite 更新失败，可在设置中重试"
+            updateStatusMessage = "Foldo 更新失败，可在设置中重试"
             errorMessage = Self.friendlyUpdateError(error)
             return false
         }
@@ -4264,6 +4264,7 @@ final class KiteModel: ObservableObject {
     func openAvailableUpdateReleaseNotes() {
         guard let update = pendingUpdate else { return }
         let allowedPrefixes = [
+            "https://github.com/Nea541/Foldo/releases/",
             "https://github.com/Nea541/Kite/releases/",
             "https://github.com/wyz541/kite/releases/",
         ]
@@ -4334,18 +4335,18 @@ final class KiteModel: ObservableObject {
         }
         switch snapshot.state {
         case "failed", "timed_out":
-            updateStatusMessage = snapshot.error?.message ?? "Kite 更新失败"
+            updateStatusMessage = snapshot.error?.message ?? "Foldo 更新失败"
         case "cancelled":
             updateStatusMessage = "更新操作已取消"
         case "handed_off":
-            updateStatusMessage = "安装助手已接管，等待 Kite 退出…"
+            updateStatusMessage = "安装助手已接管，等待 Foldo 退出…"
         case "succeeded":
-            updateStatusMessage = "Kite \(version) 更新操作已完成"
+            updateStatusMessage = "Foldo \(version) 更新操作已完成"
         default:
             if let step = snapshot.progress.currentStep, !step.isEmpty,
                snapshot.phase == "verifying" || snapshot.phase == "staging" ||
                snapshot.phase == "waiting_for_exit" || snapshot.phase == "replacing" {
-                updateStatusMessage = "正在\(step) Kite \(version)…"
+                updateStatusMessage = "正在\(step) Foldo \(version)…"
             } else {
                 updateStatusMessage = runningMessage
             }

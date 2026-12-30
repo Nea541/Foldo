@@ -2301,7 +2301,7 @@ impl ActionProvider for VcsActionProvider {
                 if operation.continue_available {
                     let mut candidate = ActionCandidate::available("git.operation.continue");
                     if operation.custom_rebase {
-                        candidate = candidate.label("继续 Kite 变基");
+                        candidate = candidate.label("继续 Foldo 变基");
                     }
                     candidates.push(with_vcs_payload(candidate, repository));
                 }
@@ -3333,7 +3333,7 @@ fn descriptor(context: &ContextSnapshot, action_id: &str) -> Option<ActionDescri
         ),
         "tool.kite.text-editor" => d(
             action_id,
-            "在 Kite 编辑器中打开",
+            "在 Foldo 编辑器中打开",
             ActionScope::Entity,
             ActionEffect::ProcessLaunch,
             ActionRisk::Low,
@@ -4126,7 +4126,7 @@ mod tests {
         let path = context.target_set.targets[0].path.clone();
         let operation = crate::vcs_menu::VcsOperationMenuState {
             kind: crate::vcs_menu::VcsOperationKind::Rebase,
-            label: "Kite 变基已暂停".to_string(),
+            label: "Foldo 变基已暂停".to_string(),
             continue_available: true,
             skip_available: true,
             abort_available: true,
@@ -4162,7 +4162,7 @@ mod tests {
             .flat_map(|section| &section.entries)
             .find(|action| action.action_id == "git.operation.continue")
             .expect("continue action");
-        assert_eq!(continue_action.label, "继续 Kite 变基");
+        assert_eq!(continue_action.label, "继续 Foldo 变基");
     }
 
     #[test]
