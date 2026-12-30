@@ -15,6 +15,6 @@
 
 ## Release checks
 
-The existing capability and UI migration exceptions documented in v0.6.112 still block automated stable release readiness.
+This manual release carries forward the 7 capability contract entries and 113 UI migration fingerprints recorded for v0.6.112. They still block automatic stable publication. Verification covers native Windows icon extraction, all 23 fallback designs, updater behavior, Windows installation and removal, and the macOS arm64 package.
 
 macOS parity: not required
