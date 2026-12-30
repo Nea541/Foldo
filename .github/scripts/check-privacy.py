@@ -26,6 +26,7 @@ ALLOWED_IMAGES = {
     "assets/file-icons/file-mindmap.svg",
     "assets/file-icons/file-pdf.svg",
     "assets/file-icons/file-presentation.svg",
+    "assets/file-icons/file-shortcut.svg",
     "assets/file-icons/file-spreadsheet.svg",
     "assets/file-icons/file-text.svg",
     "assets/file-icons/file-video.svg",
