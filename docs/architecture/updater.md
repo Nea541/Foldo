@@ -29,7 +29,7 @@ Windows 与 macOS 不共享安装脚本。
 ## 非目标
 
 - 稳定构建不隐式进入预发布通道；只有预览构建或显式 `preview` 通道会接收 preview Release。
-- 自动更新关闭时不在后台下载或静默安装；自动更新开启时按 Arke 的 quiet update 模型在退出或空闲时安装。
+- 自动更新关闭时不在后台下载或静默安装；开启后可以后台下载。Windows 安装包仍需用户确认。
 - 不绕过系统权限。
 - 不支持未签名第三方更新源。
 - 当前不提供增量更新。
@@ -46,10 +46,10 @@ Windows 与 macOS 不共享安装脚本。
 完成后进入“已准备好”状态；不弹窗、不打断当前窗口
         |
         v
-退出 Foldo 时自动交给平台助手安装并重启；macOS 无可见窗口空闲 60 秒也可自动安装
+Windows 等待用户确认打开安装向导。macOS 可在退出或无可见窗口空闲 60 秒时自动安装
         |
         v
-也可由用户在“设置 > 更新”或侧栏主动选择“立即重启更新”
+用户也可以从“设置 > 更新”或侧栏发起安装
 
 手动检查路径：
 用户选择“检查更新”
@@ -61,7 +61,7 @@ Windows 与 macOS 不共享安装脚本。
 比较当前版本与最新版本
         |
         v
-选择 Windows EXE 或 macOS ZIP
+选择 Windows 安装包或 macOS ZIP
         |
         v
 下载到本地更新目录
@@ -70,10 +70,10 @@ Windows 与 macOS 不共享安装脚本。
 校验大小和 SHA-256
         |
         v
-平台安装助手替换旧版本
+Windows 经确认后启动安装向导，macOS 由平台助手替换应用包
         |
         v
-重启 Kite
+启动 Foldo
 ```
 
 ## Release 发现
@@ -108,13 +108,12 @@ Windows 与 macOS 不共享安装脚本。
 
 ### Windows x64
 
-Windows 更新使用 `Kite-vX.Y.Z-windows-x64.zip`；发布同时提供独立 `Kite.exe` bootstrap 资产。
-Windows 更新目标为当前运行 EXE。
+Windows 优先使用 `Foldo-Setup.exe`。仅在发布中没有安装包时才选择 `Foldo-vX.Y.Z-windows-x64.zip` 或兼容包 `Kite-vX.Y.Z-windows-x64.zip`。独立下载的 `Foldo.exe` 供便携使用。
 
 ### macOS arm64
 
-macOS 使用 `Kite-vX.Y.Z-macOS-arm64.zip`。
-应用包必须包含 `Kite.app/Contents/Info.plist`。
+macOS 优先使用 `Foldo-vX.Y.Z-macOS-arm64.zip`。兼容包 `Kite-vX.Y.Z-macOS-arm64.zip` 供旧客户端识别。
+两种 ZIP 分别包含 `Foldo.app` 和 `Kite.app`，包内保留 `Contents/Info.plist` 和 `Contents/MacOS/Kite`。
 应用包版本必须来自同一 Release。
 
 ## 完整性
@@ -163,12 +162,16 @@ Foldo 最多执行五轮下载尝试。
 
 ## Windows 安装
 
+用户确认“退出并安装”后，Core 通过 PowerShell 助手复核安装包摘要并启动交互式安装向导。安装器沿用 `%LOCALAPPDATA%\Programs\Kite`，注册 Foldo 开始菜单入口。原有便携版文件保持不变。
+
+### 兼容 ZIP 的替换流程
+
 Windows Core 创建隐藏 PowerShell 助手。
 Windows Core 在下载前检查当前 EXE 文件及所在目录是否可写。
 检查失败时，Foldo 不下载、不退出，并提示用户复制到可写目录。
 助手最多等待当前 Foldo PID 10 秒。
 助手强制结束同名 Foldo 进程。
-助手直接尝试把当前 EXE 移动为 `Kite.exe.old`。
+助手尝试把当前 EXE 移动到备份路径。
 移动失败时，助手重试。
 重试直接重命名目标文件。
 此操作兼容 Windows 加载器的共享删除权限。
@@ -185,11 +188,10 @@ Windows Core 在下载前检查当前 EXE 文件及所在目录是否可写。
 
 SwiftUI 模型在后台调用共享 Core。
 Core 下载并校验 macOS ZIP。
-AppKit 层创建 `/bin/bash` 安装助手。
+Core 启动 `/bin/bash` 安装助手。
 助手等待当前 Foldo PID 退出。
 助手使用 `/usr/bin/ditto -x -k` 解压应用包。
-助手把旧 `Kite.app` 移动为备份。
-助手安装新 `Kite.app`。
+助手备份当前应用包，并将新应用包安装到原位置。
 助手使用 `open` 启动新应用。
 启动或解压失败时，助手恢复旧应用。
 日志位于 `~/Library/Application Support/Kite/updates/update.log`。
@@ -204,8 +206,8 @@ AppKit 层创建 `/bin/bash` 安装助手。
 - 自动下载失败最多尝试 4 次，间隔依次为 1 分钟、10 分钟和 1 小时；达到上限后回到手动“下载更新”流程。
 - Windows 会读取系统连接成本。当前网络按流量计费、漫游或超出流量上限时，不自动下载但保留手动下载按钮；下一次计划检查发现网络不再计费时自动恢复。
 - 下载期间不弹出对话框；设置页原地显示进度，`quiet update` 模式下侧栏只在准备好后显示“重启更新”。
-- 下载完成且自动更新开启时，退出 Foldo 会由平台助手自动替换并启动新版本；macOS 在没有可见窗口且没有未保存文档、空闲 60 秒时也会自动安装。
-- 有可见窗口时不强制重启；用户可随时点击“立即重启更新”。
+- Windows 安装包下载完成后，仍需用户确认“退出并安装”。macOS 开启自动更新后可在退出时安装，也可在没有可见窗口和未保存文档、空闲 60 秒时安装。
+- 有可见窗口时不强制重启。用户可在设置中主动安装。
 - 自动更新关闭时，手动检查只展示可用版本与“下载更新”按钮，下载后仍需显式确认安装。
 
 > 迁移说明：`v0.6.99-preview.5` 及更早构建在打包时尚未写入完整预发布版本，并且只读取稳定版 endpoint；这些客户端需要一次性手动安装包含本改动的构建，之后才能自动跟进后续 preview/stable 更新。
@@ -258,7 +260,7 @@ macOS 不实现第二套版本比较或资产选择逻辑。
 ## 安全
 
 - 客户端不保存 GitHub Token。
-- 更新源固定为 `Nea541/Foldo`；`Nea541/Foldo` 仅作为历史资产 URL 兼容前缀接受，不能覆盖规范来源。
+- 更新源固定为 `Nea541/Foldo`。`Nea541/Kite` 和 `wyz541/kite` 仅用于兼容历史资产地址。
 - 资产 URL 使用固定前缀校验。
 - 代理不会替代 Release 资产地址或摘要校验。
 - 摘要缺失时拒绝更新。

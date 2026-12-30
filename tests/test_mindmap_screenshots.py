@@ -361,6 +361,7 @@ class ScreenshotEvidenceTests(unittest.TestCase):
             SHOTS.ctypes,
             "windll",
             types.SimpleNamespace(user32=fake_user32),
+            create=True,  # ctypes exposes windll only on Windows.
         ), mock.patch.object(SHOTS.time, "sleep"):
             result = SHOTS.prepare_xmind_view_for_capture(42)
         self.assertEqual(result, "center-root-zoom-out-2")

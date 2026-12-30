@@ -49,7 +49,7 @@ updater 领域实现
 
 现有 [Foldo 更新架构](updater.md) 描述了历史设计，其中以下内容已被当前代码和本契约取代：
 
-- Windows 优先选择 `Foldo-Setup.exe`，仅在发布中没有安装包时兼容旧版 ZIP。独立 `Kite.exe` 不参与自动更新。
+- Windows 优先选择 `Foldo-Setup.exe`，仅在发布中没有安装包时兼容旧版 ZIP。便携版 `Foldo.exe` 不作为自动更新资产。
 - 当前 Core 先读取 GitHub Release API，失败后回退 Release 页面；主分支 `Cargo.toml` 版本只能作为诊断提示，不能决定“已是最新”。
 - `updater_status`、取消、operation id、artifact identity、跨进程下载续传和安装日志恢复属于本契约新增要求。
 - UI 不得继续拥有更新状态机或直接调用平台安装助手。
@@ -96,8 +96,8 @@ updater 领域实现
 
 | `target` | 当前支持 | 资产匹配 | 安装方式 |
 | --- | --- | --- | --- |
-| `windows-x86_64` | Windows x64 | `Foldo-Setup.exe`，旧版兼容 `Foldo-v<version>-windows-x64.zip` | `windows_setup` 启动当前用户安装向导，旧版使用 `windows_zip_replace` |
-| `macos-aarch64` | macOS Apple Silicon | `Foldo-v<version>-macOS-arm64.zip`，大小写不敏感 | 解压 ZIP，替换当前 `Kite.app` |
+| `windows-x86_64` | Windows x64 | `Foldo-Setup.exe`，无安装包时依次尝试 `Foldo-v<version>-windows-x64.zip`、`Kite-v<version>-windows-x64.zip` | `windows_setup` 启动当前用户安装向导，旧版使用 `windows_zip_replace` |
+| `macos-aarch64` | macOS Apple Silicon | `Foldo-v<version>-macOS-arm64.zip`，兼容 `Kite-v<version>-macOS-arm64.zip` | 解压 ZIP，替换当前应用包 |
 | `auto` | 由 Core 解析为当前主机目标 | 同上 | 同上 |
 
 规则：
@@ -158,7 +158,7 @@ updater 领域实现
 - `artifact_id` 由 `channel + target + release_tag + sha256` 确定；`channel` 为 `stable` 或 `preview`，同一字节、同一 Release、同一平台必须得到同一 id。
 - `sha256` 必须是完整 64 位 ASCII hex，输出统一小写；不接受截断、Base64、大小写混合以外的格式变体。
 - `size` 必须为正整数且不超过 256 MiB（`268435456` 字节）。
-- `asset_url` 必须以 `https://github.com/Nea541/Foldo/releases/download/<release_tag>/<asset_name>` 为规范前缀；历史 `https://github.com/Nea541/Foldo/releases/download/` 资产地址仅作为兼容前缀接受，且仍须匹配同一 Release tag 与 basename。
+- `asset_url` 必须以 `https://github.com/Nea541/Foldo/releases/download/<release_tag>/<asset_name>` 为规范前缀。历史仓库 `Nea541/Kite` 和 `wyz541/kite` 的资产地址仍须匹配同一 Release tag 与 basename。
 - URL 不得包含用户名、密码、query 或 fragment；重定向可到 GitHub 资产 CDN，但每一跳必须保持 HTTPS，最多 5 跳，跨源重定向不得携带 Cookie 或 Authorization。
 - `_redirected` 响应只作为传输细节，不得改变原始 Release 来源或 artifact identity。
 - `release_bound=true` 只允许来自 `updater_check` 的 Release API/页面回退结果或由 Core 验证的等价 fixture。`updater_install` 拒绝 `release_bound=false`。
@@ -192,7 +192,7 @@ https://github.com/Nea541/Foldo/releases/download/
 https://raw.githubusercontent.com/Nea541/Foldo/main/Cargo.toml  # 仅诊断提示
 ```
 
-客户端不保存 GitHub Token，不发送 `Authorization`，不使用用户 GitHub Cookie，不访问任意用户提供 URL。Fixture、代理或 DNS 都不能改变 `Nea541/Foldo` 这一事实源；`Nea541/Foldo` 只作为历史 GitHub 重定向兼容路径。
+客户端不保存 GitHub Token，不发送 `Authorization`，不使用用户 GitHub Cookie，不访问任意用户提供 URL。Fixture、代理或 DNS 都不能改变 `Nea541/Foldo` 这一事实源。`Nea541/Kite` 和 `wyz541/kite` 仅用于兼容历史资产地址。
 
 ### 4.2 请求头与隐私
 
@@ -201,7 +201,7 @@ https://raw.githubusercontent.com/Nea541/Foldo/main/Cargo.toml  # 仅诊断提�
 - `Accept: application/vnd.github+json`，仅 Release API。
 - `X-GitHub-Api-Version: 2022-11-28`，仅 Release API。
 - `Accept: application/octet-stream`，仅资产下载。
-- `User-Agent: Kite/<current-version> (+https://github.com/Nea541/Foldo)`。
+- `User-Agent: Foldo/<current-version> (+https://github.com/Nea541/Foldo)`。
 - Range 下载所需的 `Range` 头。
 
 禁止：
@@ -572,7 +572,7 @@ UI 只能按 `state + phase + progress` 显示，不得为每个 capability 再�
         "channel": { "type": "string", "enum": ["stable", "preview"] },
         "target": { "type": "string", "enum": ["windows-x86_64", "macos-aarch64"] },
         "asset_name": { "type": "string", "minLength": 1 },
-        "asset_url": { "type": "string", "pattern": "^https://github\\.com/(?:Nea541/Kite|Nea541/Foldo)/releases/download/" },
+        "asset_url": { "type": "string", "pattern": "^https://github\\.com/(?:Nea541/Foldo|Nea541/Kite|wyz541/kite)/releases/download/" },
         "size": { "type": "integer", "minimum": 1, "maximum": 268435456 },
         "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
         "release_bound": { "type": "boolean", "const": true }
@@ -893,36 +893,36 @@ Core 必须在启动 helper 前完成：
 - 校验 target version 必须低于 artifact version。
 - 校验安装后不会降级，不会覆盖不同 bundle identifier 的应用，不会把更新写到临时目录或测试路径。
 - 校验相同 operation/artifact 没有正在运行的 helper；存在残留事务时先按恢复规则处理或返回 `updater_install_recovery_required`。
-- 在 Windows 上校验 `Kite.exe` 与受管 sidecar 的目标目录可写，但不能提前永久修改旧文件。
+- 在 Windows 上校验 `Foldo.exe` 或 `Kite.exe` 与受管 sidecar 的目标目录可写，但不能提前永久修改旧文件。
 - 在 macOS 上校验 `.app` bundle、`CFBundleIdentifier=com.wyz541.kite` 和父目录可写。
 
 ### 7.3 包结构校验
 
 Windows 安装包必须与最新稳定版的资产名称、URL、大小及 SHA-256 一致，并包含 Windows PE 文件头。安装前复查发布信息，校验失败时停止，不改选 ZIP。
 
-旧版 Windows ZIP 的校验规则如下。
+Windows ZIP 的校验规则如下。
 
-- 必须包含 `Kite.exe`。
-- 允许的受管顶层文件：`Kite.exe`、`kensaku-cli.exe`、`kensaku-daemon.exe`、`KENSAKU_LICENSE`、`kensaku-backend.md`。
-- 当前实现要求 `kite.exe`、`kensaku-cli.exe`、`kensaku-daemon.exe` 存在；契约要求缺失必需 sidecar 时在 install 前失败，而不是 helper 内崩溃。
+- Foldo ZIP 包含 `Foldo.exe`，兼容 ZIP 包含 `Kite.exe`。
+- 受管顶层文件包括主程序、`kensaku-cli.exe`、`kensaku-daemon.exe`、`KENSAKU_LICENSE`、`kensaku-backend.md`。
+- 当前实现要求主程序、`kensaku-cli.exe`、`kensaku-daemon.exe` 存在；契约要求缺失必需 sidecar 时在 install 前失败，而不是 helper 内崩溃。
 - 拒绝绝对路径、`..`、NUL、重复路径、大小写/Unicode 归一化碰撞、符号链接、junction、设备文件和越界目录。
 - helper 只复制受管文件，不执行包内脚本、DLL 搜索路径或任意可执行文件。
 
 macOS 发布包使用 `Foldo.app`，旧版兼容包保留 `Kite.app`。两者均保留 `Contents/MacOS/Kite` 可执行文件和 `com.wyz541.kite` 标识。
 
-旧版 macOS artifact 是 ZIP：
+macOS ZIP 的校验规则如下。
 
-- 必须包含 `Kite.app/Contents/Info.plist` 与可执行 `Kite.app/Contents/MacOS/Kite`。
+- 应用包必须包含 `Contents/Info.plist` 与可执行 `Contents/MacOS/Kite`。
 - `CFBundleIdentifier` 必须为 `com.wyz541.kite`。
 - `CFBundleShortVersionString` 与 `CFBundleVersion` 必须等于 artifact.version。
 - 拒绝绝对路径、`..`、重复路径、符号链接逃逸、异常 bundle 嵌套与包内脚本执行。
-- 首版只允许从 ZIP 解出的单顶层 `Kite.app`，不接受 DMG、PKG、裸二进制或增量 patch。
+- 首版只允许从 ZIP 解出的单顶层 `Foldo.app` 或 `Kite.app`，不接受 DMG、PKG、裸二进制或增量 patch。
 
 ### 7.4 显式确认语义
 
 `updater_install` 是 destructive capability。确认必须绑定具体版本，而不是只绑定“安装”按钮：
 
-- UI 必须展示 `current version → artifact.version`、平台、artifact size、release 来源和“将退出并重启 Kite”。
+- UI 必须展示 `current version → artifact.version`、平台、artifact size、release 来源和退出及安装方式。
 - `confirmed_version` 必须等于 UI 显示且 artifact 中的版本。
 - `ExecutionContext.confirmed=true` 是 Core 权限字段，不能由 `--read-only`、MCP 客户端或 UI 的普通点击自动注入。
 - CLI 必须显式使用 `--confirm` 并传 `--confirmed-version`。
@@ -968,7 +968,7 @@ macOS helper 可以沿用 Bash/`ditto` 方案，但必须：
 - 等待当前 PID 退出。
 - 以固定路径调用 `/usr/bin/ditto`，不经过用户 PATH。
 - 解压到 Kite-owned staging，校验 artifact hash 与目标 `.app` 版本/identifier。
-- 备份旧 `Kite.app`，移入新 bundle，`open` 新 bundle 并验证进程存活。
+- 备份旧应用包，移入新 bundle，`open` 新 bundle 并验证进程存活。
 - 失败时恢复旧 bundle 并记录 rollback 结果。
 - 只删除 Kite-owned staging/backup/artifact；不得删除用户目录。
 
@@ -1183,7 +1183,7 @@ Journal state 只允许：
 | `updater_transfer_interrupted` | External | 6 | 是 | 保留匹配的 partial，使用相同 artifact 续传 |
 | `updater_range_invalid` | Conflict | 5 | 是 | Core 丢弃 partial 并从零重试 |
 | `updater_target_not_writable` | Forbidden | 3 | 否 | 将 Foldo 移到可写目录或以有权限方式安装 |
-| `updater_target_not_app_bundle` | InvalidInput | 2 | 否 | 使用 packaged macOS `Kite.app` |
+| `updater_target_not_app_bundle` | InvalidInput | 2 | 否 | 使用正式打包的 `Foldo.app` |
 | `updater_target_changed` | Conflict | 5 | 是 | 重新检查目标和 artifact 后重试 |
 | `updater_install_unsupported` | InvalidInput | 2 | 否 | 通过打包版 UI 或受支持平台助手安装 |
 | `updater_install_recovery_required` | Conflict | 5 | 是 | 先检查旧 install journal/backup，再开始新事务 |
@@ -1419,8 +1419,8 @@ kite-cli --confirm updater install \
 
 CLI 安装限制：
 
-- Windows：只有当前进程是 packaged `Kite.exe` / GUI 进程，或 Core 能唯一解析同一用户的受管安装目标时才允许。单独运行 `kite-cli.exe` 不得误把自己的 EXE 当安装目标；无法解析时返回 `updater_install_unsupported`。
-- macOS：只有当前进程位于 `Kite.app` 内，或 Core 能唯一解析当前用户的 Kite.app 时才允许；裸 CLI、开发构建、可疑 bundle 返回 `updater_install_unsupported` 或 `updater_target_not_app_bundle`。
+- Windows：只有当前进程是 打包的 `Foldo.exe` 或 `Kite.exe` GUI 进程，或 Core 能唯一解析同一用户的受管安装目标时才允许。单独运行 `kite-cli.exe` 不得误把自己的 EXE 当安装目标；无法解析时返回 `updater_install_unsupported`。
+- macOS：只有当前进程位于 `Foldo.app` 或 `Kite.app` 内，或 Core 能唯一解析当前用户的应用包时才允许；裸 CLI、开发构建、可疑 bundle 返回 `updater_install_unsupported` 或 `updater_target_not_app_bundle`。
 - 不允许 CLI 通过 `--target` 任意指向用户提供的可执行文件。Fixture 的 fake helper 入口只存在于测试构建/测试配置，不进入用户 CLI Schema。
 - `--read-only` 允许 check/verify/status；download/cancel/install 返回 `read_only_mode` 和 exit 3。
 - 所有 JSON stdout 使用统一 `CoreResult`；错误和诊断写 stderr；退出码沿用 [Core API](core-api.md) 的通用映射。
@@ -1570,7 +1570,7 @@ MCP/CLI `--read-only` 是服务级模式，客户端不能通过 `_meta` 覆盖�
 - `KiteModel.checkForUpdates()` 通过共享 `KiteCapabilityClient` 调用 `updater_check`。
 - `KiteModel.installAvailableUpdate()` 依次调用 `updater_download`、`updater_status`、`updater_verify`，显式确认 artifact version/target/restart 后调用 `updater_install`。
 - Swift 只保存 operation snapshot 的展示投影；取消意图通过 `updater_cancel` 送回 Core，不再轮询全局 `downloadProgress()`。
-- Core 的 macOS `install_target_path` 解析当前 `Kite.app`，`start_platform_helper` 以参数数组启动 Bash/ditto helper；helper 等待进程退出、校验 zip、备份/替换/启动/回滚并更新 install journal。
+- Core 的 macOS `install_target_path` 解析当前应用包路径，`start_platform_helper` 以参数数组启动 Bash/ditto helper；helper 等待进程退出、校验 zip、备份/替换/启动/回滚并更新 install journal。
 - `KitePlatform.installUpdate()` 和 Swift 自建 Bash 安装事务已删除。
 
 验收边界：

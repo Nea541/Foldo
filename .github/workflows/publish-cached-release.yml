@@ -40,39 +40,36 @@ jobs:
       - name: Download macOS assets
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.macos_run_id }}
         run: |
           mkdir -p release-assets
-          gh run download "${{ inputs.macos_run_id }}" --name release-macos --dir release-assets
+          gh run download "$RUN_ID" --name release-macos --dir release-assets
 
       - name: Download Windows assets
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.windows_run_id }}
         run: |
           mkdir -p windows-assets
-          gh run download "${{ inputs.windows_run_id }}" --name windows-release --dir windows-assets
+          gh run download "$RUN_ID" --name windows-release --dir windows-assets
 
       - name: Prepare and verify assets
         env:
           TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          win_source="$(find windows-assets -maxdepth 1 -name 'Kite-v*-windows-x64.zip' -print -quit)"
-          test -n "$win_source"
-          test -f windows-assets/Kite.exe
-          mac_source="$(find release-assets -maxdepth 1 -name 'Kite-*-macOS-arm64.zip' -print -quit)"
-          test -n "$mac_source"
-
-          cp "$win_source" "release-assets/Kite-${TAG}-windows-x64.zip"
-          cp windows-assets/Kite.exe release-assets/Kite.exe
-          mac_target="release-assets/Kite-${TAG}-macOS-arm64.zip"
-          if [[ "$mac_source" != "$mac_target" ]]; then
-            cp "$mac_source" "$mac_target"
-          fi
-
+          # Require the exact version the updaters will request. Never relabel an archive.
+          cp windows-assets/Foldo.exe windows-assets/Foldo-Setup.exe \
+            "windows-assets/Foldo-${TAG}-windows-x64.zip" \
+            "windows-assets/Kite-${TAG}-windows-x64.zip" release-assets/
+          cat windows-assets/SHA256SUMS.txt release-assets/SHA256SUMS-macos.txt \
+            > release-assets/SHA256SUMS.txt
           cd release-assets
-          sha256sum Kite.exe "Kite-${TAG}-windows-x64.zip" "Kite-${TAG}-macOS-arm64.zip" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          ls -lh Kite.exe "Kite-${TAG}-windows-x64.zip" "Kite-${TAG}-macOS-arm64.zip" SHA256SUMS.txt
+          for name in Foldo.exe Foldo-Setup.exe {Foldo,Kite}-"${TAG}"-{windows-x64,macOS-arm64}.zip; do
+            test -s "$name"
+            grep -Fx "$(sha256sum "$name")" <(tr -d '\r' < SHA256SUMS.txt)
+          done
 
       - name: Publish GitHub release
         env:
@@ -84,7 +81,10 @@ jobs:
           notes="docs/RELEASE_NOTES_${TAG}.md"
           test -f "$notes"
           assets=(
-            release-assets/Kite.exe
+            release-assets/Foldo.exe
+            release-assets/Foldo-Setup.exe
+            "release-assets/Foldo-${TAG}-windows-x64.zip"
+            "release-assets/Foldo-${TAG}-macOS-arm64.zip"
             "release-assets/Kite-${TAG}-windows-x64.zip"
             "release-assets/Kite-${TAG}-macOS-arm64.zip"
             release-assets/SHA256SUMS.txt
@@ -96,10 +96,10 @@ jobs:
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${assets[@]}" --clobber
-            gh release edit "$TAG" --title "Kite $TAG" --notes-file "$notes" "${flags[@]}"
+            gh release edit "$TAG" --title "Foldo $TAG" --notes-file "$notes" "${flags[@]}"
           else
             gh release create "$TAG" "${assets[@]}" \
-              --title "Kite $TAG" \
+              --title "Foldo $TAG" \
               --notes-file "$notes" \
               "${flags[@]}"
           fi

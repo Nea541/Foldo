@@ -120,7 +120,7 @@ async function verifyV1Freeze() {
   );
   const privacyPathOnly = changes.some(({ source: before, archive: after }) =>
     before.includes("/Users/") &&
-    after.includes("~/Foldo/")
+    after.includes("~/Kite/")
   );
 
   check("V1 source SHA-256 matches manifest", sourceHash === V1_MANIFEST.sourceSHA256, { sourceHash });
@@ -167,6 +167,12 @@ async function startStaticServer() {
     try {
       const requestURL = new URL(request.url || "/", "http://127.0.0.1");
       const pathname = decodeURIComponent(requestURL.pathname);
+      if (pathname === "/foldo.svg") {
+        const icon = await readFile(path.join(REPO_ROOT, "assets/icon/kite-icon.svg"));
+        response.writeHead(200, { "content-type": "image/svg+xml" });
+        response.end(icon);
+        return;
+      }
       let filePath = path.resolve(DEMO_ROOT, `.${pathname}`);
       if (filePath !== DEMO_ROOT && !filePath.startsWith(`${DEMO_ROOT}${path.sep}`)) {
         response.writeHead(403);
@@ -404,6 +410,9 @@ async function main() {
         route.documentVisible,
       route
     );
+    check("V2 uses the Foldo name and icon", await evaluate(`
+      document.title.startsWith("Foldo") && document.querySelector("img.brand-mark").naturalWidth > 0
+    `));
     check("root/V2 boot has no page errors", pageErrors.length === 0, pageErrors);
 
     for (const [width, height] of VIEWPORTS) {
