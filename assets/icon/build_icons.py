@@ -124,7 +124,7 @@ def render_master() -> Image.Image:
 
 
 def icon_frame(master: Image.Image, size: int) -> Image.Image:
-    # Lanczos leaves a faint ring of alpha at the four corners of the 16px tile.
+    # Lanczos leaves a faint ring of alpha at the four corners of the 16px icon.
     resampling = Image.Resampling.BICUBIC if size == 16 else Image.Resampling.LANCZOS
     frame = master.resize((size, size), resampling)
     corners = (0, size - 1)
@@ -134,7 +134,7 @@ def icon_frame(master: Image.Image, size: int) -> Image.Image:
 
 
 def macos_canvas(master: Image.Image) -> Image.Image:
-    # The 928-unit tile occupies 824 pixels of a 1024-pixel Dock canvas.
+    # The 928-unit folder occupies 824 pixels of a 1024-pixel Dock canvas.
     side = 910
     inset = (CANVAS_SIZE - side) // 2
     canvas = Image.new("RGBA", master.size)
