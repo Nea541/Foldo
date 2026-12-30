@@ -2563,6 +2563,12 @@
             ],
             "default": "auto"
           },
+          "download_route": {
+            "type": "string",
+            "maxLength": 2048,
+            "default": "",
+            "description": "Optional updater-only HTTPS mirror prefix or HTTP proxy host:port."
+          },
           "target": {
             "type": "string",
             "enum": [
@@ -2689,6 +2695,12 @@
               "release_bound"
             ],
             "additionalProperties": false
+          },
+          "download_route": {
+            "type": "string",
+            "maxLength": 2048,
+            "default": "",
+            "description": "Optional updater-only HTTPS mirror prefix or HTTP proxy host:port."
           },
           "resume_policy": {
             "type": "string",
