@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::{Arc, LazyLock};
 
 use crate::app::KiteApp;
 use crate::update_center::{self, SettingsUpdateState, UpdateDownloadProgress};
@@ -3441,6 +3442,12 @@ impl SettingsWindow {
     }
 
     fn render_about(&self, cx: &App) -> AnyElement {
+        static APP_ICON: LazyLock<Arc<Image>> = LazyLock::new(|| {
+            Arc::new(Image::from_bytes(
+                ImageFormat::Ico,
+                include_bytes!("../assets/kite.ico").to_vec(),
+            ))
+        });
         v_flex()
             .gap_6()
             .child(
@@ -3448,22 +3455,7 @@ impl SettingsWindow {
                     .gap_5()
                     .items_center()
                     .py_1()
-                    .child(
-                        div()
-                            .size(px(74.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded(px(18.))
-                            .bg(cx.theme().primary.opacity(0.14))
-                            .border_1()
-                            .border_color(cx.theme().primary.opacity(0.18))
-                            .child(
-                                Icon::new(IconName::Wind)
-                                    .size(px(48.))
-                                    .text_color(cx.theme().primary),
-                            ),
-                    )
+                    .child(img(APP_ICON.clone()).size(px(80.)).flex_shrink_0())
                     .child(
                         v_flex()
                             .gap_1()

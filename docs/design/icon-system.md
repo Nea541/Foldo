@@ -1,45 +1,31 @@
 # Kite 图标系统
 
-图标名称为 Twin Flow。
-图标使用透明画布。
-风筝由一块不对称三角翼和两条尾流组成。
+## Foldo 应用图标
 
-## 视觉规则
+![Foldo 在 Windows 和 macOS 上的尺寸预览](../../assets/kite-icon-preview.png)
 
-- 左侧翼面使用氧化橙玻璃。
-- 右侧翼面使用藏青玻璃。
-- 中央折缝从风筝鼻尖延伸到尾轴。
-- 两条尾流分别使用橙色和藏青色。
-- 六角尾轴使用藏青色。
-- 图标没有方形底板。
-- 图标没有旧方案的十字龙骨。
-- 图标没有中心齿轮。
+一张冰蓝色玻璃薄片折出字母 F。上沿隆起的部分是文件夹标签，中间的短横是一道向外翻开的折页。深蓝底板使用连续圆角，画布外缘透明。
 
-## Rust 关联
+- Windows 图标在 1024 像素画布中占宽 928 像素。小尺寸主要靠轮廓和两横之间的留白识别。
+- macOS 图标在同一画布内占宽约 824 像素，为 Dock 留出外边距。两个平台使用同一份图形母版。
+- 应用名称、资源路径、安装与更新标识沿用 Kite。文件类型图标独立于应用图标。
 
-氧化橙表达 Rust 的名称和材料属性。
-藏青色表达稳定结构和安全边界。
-六角尾轴表达工程连接。
-两条尾流表达并行数据流。
-图标不是 Rust 官方标志。
+## 生成与检查
 
-## 资产管线
+编辑 [SVG 母版](../../assets/icon/kite-icon.svg)，安装 Python、Pillow 和 Chrome、Edge 或 Chromium。在仓库根目录执行以下命令。也可用 `KITE_ICON_BROWSER` 指定浏览器可执行文件。
 
-- `assets/icon/kite-icon.svg`：矢量母版。
-- `assets/kite-icon-master.png`：1024 像素透明 PNG。
-- `assets/kite.ico`：Windows 图标。
-- `assets/kite.icns`：macOS 图标。
-- `assets/kite-icon-preview.png`：浅色、深色和尺寸预览。
+```sh
+python3 assets/icon/build_icons.py
+```
 
-## 生成要求
+| 资源 | 用途 |
+| --- | --- |
+| `assets/kite-icon-master.png` | 1024 像素透明母图、README 和便携包 |
+| `assets/kite.ico` | Windows 可执行文件、快捷方式、截图托盘、GPUI 关于页、安装与卸载向导 |
+| `assets/kite.icns` | macOS 应用包中的 `AppIcon.icns`，供 Finder、Dock 和系统应用图标入口使用 |
+| `assets/kite-icon-preview.png` | 平台留白、明暗背景和小尺寸预览 |
 
-1. 安装 Python 和 Pillow。
-2. 安装 Chrome、Edge 或 Chromium。
-3. 运行 `py .\assets\icon\build_icons.py`。
-4. 检查 `assets/kite-icon-preview.png`。
-
-脚本用浏览器把 SVG 渲染成透明 PNG。
-脚本用 Pillow 生成 ICO、ICNS 和预览板。
+检查预览中 16、24 和 32 像素的两道横折是否分离。Windows 程序通过 `build.rs` 嵌入资源组 1，GPUI 窗口和托盘均使用这个资源组。
 
 ## 资源管理器文件图标
 

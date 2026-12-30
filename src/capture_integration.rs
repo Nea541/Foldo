@@ -179,7 +179,8 @@ fn build_tray() -> Result<TrayIcon, InstallError> {
     let capture_item = MenuItem::with_id(CAPTURE_MENU_ID, "截图…", true, None);
     menu.append(&capture_item)
         .map_err(|error| InstallError::new(InstallErrorKind::TrayMenu, error.to_string()))?;
-    let icon = Icon::from_rgba(tray_icon_rgba(), 32, 32)
+    // winresource and GPUI both use group 1. Let Windows choose the tray size for this DPI.
+    let icon = Icon::from_resource(1, None)
         .map_err(|error| InstallError::new(InstallErrorKind::TrayIcon, error.to_string()))?;
     TrayIconBuilder::new()
         .with_tooltip("Kite 截图 · Ctrl+Alt+S")
@@ -243,21 +244,6 @@ fn drain_shell_events() {
     while GlobalHotKeyEvent::receiver().try_recv().is_ok() {}
     while MenuEvent::receiver().try_recv().is_ok() {}
     while TrayIconEvent::receiver().try_recv().is_ok() {}
-}
-fn tray_icon_rgba() -> Vec<u8> {
-    let mut rgba = Vec::with_capacity(32 * 32 * 4);
-    for y in 0..32u8 {
-        for x in 0..32u8 {
-            let inside = (6..=25).contains(&x) && (6..=25).contains(&y);
-            let corner = inside && ((x as i16 - 16).abs() + (y as i16 - 16).abs() < 15);
-            rgba.extend_from_slice(if corner {
-                &[0x38, 0x8b, 0xfd, 0xff]
-            } else {
-                &[0, 0, 0, 0]
-            });
-        }
-    }
-    rgba
 }
 
 #[cfg(test)]
