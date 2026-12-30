@@ -11,7 +11,9 @@ use windows::Win32::UI::Shell::{
     SHGetStockIconInfo, SHIL_EXTRALARGE, SHSTOCKICONID, SHSTOCKICONINFO, SIID_DOCASSOC,
     SIID_DOCNOASSOC, SIID_FOLDER,
 };
-use windows::Win32::UI::WindowsAndMessaging::{DI_NORMAL, DrawIconEx, HICON};
+use windows::Win32::UI::WindowsAndMessaging::{
+    DI_NORMAL, DrawIconEx, HICON, IMAGE_ICON, LR_LOADFROMFILE, LoadImageW,
+};
 use windows::core::{HSTRING, Owned, PCWSTR};
 
 use super::model::{Source, recover_alpha};
@@ -47,7 +49,18 @@ pub(super) fn load(source: &Source, pixels: i32, generic: &[Option<i32>]) -> Opt
             if shortcut {
                 flags |= SHGFI_LINKOVERLAY;
             }
-            HSTRING::from(path.as_os_str())
+            // Win32 Shell handlers expect native separators, including for
+            // paths assembled from a Windows root and a slash-delimited suffix.
+            let native = std::path::absolute(path).ok()?;
+            let name = HSTRING::from(native.as_os_str());
+            if path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("ico"))
+                && let Some(image) = load_ico(&name, pixels)
+            {
+                return Some(image);
+            }
+            name
         }
     };
     let mut info = SHFILEINFOW::default();
@@ -80,6 +93,25 @@ pub(super) fn load(source: &Source, pixels: i32, generic: &[Option<i32>]) -> Opt
         }
         rasterize(*icon, pixels)
     }
+}
+
+// Ask the ICO itself for the closest frame. Shell associations may return
+// a generic placeholder even when the file contains a valid multi-size icon.
+fn load_ico(name: &HSTRING, side: i32) -> Option<Vec<u8>> {
+    // IMAGE_ICON without LR_SHARED returns a caller-owned HICON.
+    let icon = unsafe {
+        let handle = LoadImageW(
+            None,
+            PCWSTR(name.as_ptr()),
+            IMAGE_ICON,
+            side,
+            side,
+            LR_LOADFROMFILE,
+        )
+        .ok()?;
+        Owned::new(HICON(handle.0))
+    };
+    rasterize(*icon, side)
 }
 
 fn rasterize(icon: HICON, side: i32) -> Option<Vec<u8>> {

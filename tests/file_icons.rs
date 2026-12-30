@@ -13,9 +13,11 @@ fn windows_shell_returns_the_embedded_ico_and_rejects_generic_paper() {
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
     let generic = shell::generic_indices();
     let icon = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/kite.ico");
+    assert!(icon.is_file(), "missing ICO fixture: {}", icon.display());
     let source = model::source(&icon, false, "ico", None).unwrap();
     for side in [16, 32, 48] {
-        let pixels = shell::load(&source, side, &generic).expect("load Kite.ico");
+        let pixels = shell::load(&source, side, &generic)
+            .unwrap_or_else(|| panic!("could not load {side}px icon from {}", icon.display()));
         assert_eq!(pixels.len(), (side * side * 4) as usize);
         assert!(pixels.as_chunks::<4>().0.iter().any(|p| p[3] > 0));
         assert!(pixels.as_chunks::<4>().0.iter().any(|p| p[3] == 0));
